@@ -140,7 +140,7 @@ function BlogsCard() {
   return (
     <Link
       to="/writings"
-      className="deep-band group flex items-center gap-4 rounded-[1.75rem] p-5 no-underline transition-transform duration-500 ease-calm hover:-translate-y-1"
+      className="deep-band group flex items-center gap-4 overflow-hidden rounded-[1.75rem] p-5 no-underline transition-transform duration-500 ease-calm hover:-translate-y-1"
     >
       <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-brass text-deep">
         <PenLine size={20} aria-hidden="true" />

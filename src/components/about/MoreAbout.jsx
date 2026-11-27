@@ -2,11 +2,12 @@ import { Link } from "react-router-dom";
 import { ArrowRight, GraduationCap, PenLine } from "lucide-react";
 import Reveal from "./Reveal";
 import RichText from "../ui/RichText";
+import { POSTINGS } from "../../data/postings";
 
 /* What the admin has written (biography, education), then a way onward. */
 export default function MoreAbout({ site }) {
   const { aboutContent, education = [] } = site.settings;
-  const current = site.currentPosting;
+  const current = POSTINGS.find((p) => p.current);
 
   return (
     <>

@@ -134,7 +134,11 @@ export default function Footer() {
                   className="group mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-white/5 px-5 text-sm font-semibold text-on-deep no-underline ring-1 ring-white/12 transition-all hover:bg-brass hover:text-deep hover:ring-brass"
                 >
                   Latest updates
-                  <ArrowRight size={15} aria-hidden="true" className="transition-transform group-hover:translate-x-1" />
+                  <ArrowRight
+                    size={15}
+                    aria-hidden="true"
+                    className="transition-transform group-hover:translate-x-1"
+                  />
                 </Link>
               </>
             )}

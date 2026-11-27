@@ -312,6 +312,7 @@
   .deep-band {
     position: relative;
     isolation: isolate;
+    overflow: hidden; /* keeps the drifting glow (::before) inside rounded corners */
     color: var(--color-on-deep);
     background-color: var(--color-deep);
     background-image:
@@ -341,6 +342,26 @@
 
   /* Content after a page's sticky navigation bar. Scroll anchoring is off here so
      that swapping a filtered list never nudges the pinned bar off the top. */
+  /* <main> extends under the footer (--footer-h is set by PublicLayout) so a page's
+     sticky bar, whose container is main, stays pinned to the end of the page.
+     The negative margin keeps the layout exactly as before. */
+  .page-main {
+    position: relative;
+    z-index: 1;
+    overflow-x: clip;
+    margin-bottom: calc(var(--footer-h, 0px) * -1);
+    pointer-events: none;
+  }
+  /* A spacer, not padding: sticky elements are confined to the content box. */
+  .page-main::after {
+    content: "";
+    display: block;
+    height: var(--footer-h, 0px);
+  }
+  .page-main > * {
+    pointer-events: auto;
+  }
+
   .page-nav ~ * {
     overflow-anchor: none;
   }
@@ -444,12 +465,15 @@
     pointer-events: none;
     user-select: none;
   }
+  /* Each animated letter is its own layer, so each one carries the bronze gradient. */
   .home-hero-last {
-    background: linear-gradient(100deg, #e8d4b6 0%, var(--color-brass) 45%, #e8d4b6 100%);
+    padding-bottom: 0.06em;
+  }
+  .home-hero-last .split-letter {
+    background: linear-gradient(180deg, #efe0c8 0%, #d2ab78 55%, var(--color-brass) 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    padding-bottom: 0.06em;
   }
   .home-portrait {
     aspect-ratio: 4 / 5;

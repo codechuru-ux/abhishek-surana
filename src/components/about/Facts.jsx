@@ -7,7 +7,7 @@ export default function Facts() {
   return (
     <ul
       aria-label="At a glance"
-      className="mx-auto mt-6 grid max-w-page grid-cols-2 gap-3 px-3 sm:px-6 lg:grid-cols-4"
+      className="mx-auto mt-20 grid max-w-page grid-cols-2 gap-3 px-4 sm:px-6 md:mt-24 lg:grid-cols-4"
     >
       {FACTS.map(({ icon, value, label, count }, i) => {
         const Icon = ICONS[icon];

@@ -55,7 +55,7 @@ export default function About() {
       <Statement />
       <Timeline />
       <Awards awards={s.awards} />
-      <ServiceLine postings={site.postings} />
+      <ServiceLine />
       <Focus />
       <MoreAbout site={site} />
     </div>

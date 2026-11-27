@@ -2,8 +2,11 @@
  * About page motion and illustration. Colours come from the theme tokens.
  * Only transform, opacity and stroke are animated, so it stays smooth on phones.
  */
+/* No box of its own: the page bar's sticky container is <main>, as on every page
+   (main also clips sideways overflow; see .page-main in index.css). The element
+   stays for the pointer effects, whose events still bubble through it. */
 .about {
-  overflow-x: clip;
+  display: contents;
 }
 
 .about-badge {
@@ -545,6 +548,357 @@
   }
 }
 
+/* ---------- Hero: an editorial opening, light where the Home hero is midnight ---------- */
+.about-intro-dots {
+  position: absolute;
+  inset: 0 0 auto auto;
+  z-index: -1;
+  width: min(42rem, 70vw);
+  height: 30rem;
+  background: radial-gradient(rgb(182 138 86 / 0.28) 1.4px, transparent 1.4px) 0 0 / 18px 18px;
+  mask-image: radial-gradient(ellipse at 70% 30%, #000 10%, transparent 65%);
+  pointer-events: none;
+}
+/* A sand panel behind the photograph, offset to give the composition depth. */
+.about-intro-panel {
+  position: absolute;
+  inset: 12% -9% -7% 22%;
+  z-index: -1;
+  border-radius: 2.75rem;
+  background:
+    radial-gradient(18rem 14rem at 80% 10%, rgb(113 138 154 / 0.18), transparent 70%), var(--color-sand);
+}
+:root[data-theme="dark"] .about-intro-panel {
+  background:
+    radial-gradient(18rem 14rem at 80% 10%, rgb(113 138 154 / 0.14), transparent 70%), var(--color-sunk);
+}
+.about-intro-frame {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg))
+    translate3d(0, calc(var(--scroll, 0) * -0.06px), 0);
+  transition: transform 0.4s var(--ease-calm);
+}
+.about-intro-outline {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgb(182 138 86 / 0.6);
+  border-radius: 2.25rem;
+  translate: -1rem -1rem;
+  animation: fade-in 1s 1s var(--ease-calm) both;
+}
+.about-intro-photo {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 2.25rem;
+  background: var(--color-sunk);
+  box-shadow:
+    0 40px 80px -40px rgb(23 43 58 / 0.55),
+    0 0 0 1px rgb(23 43 58 / 0.06);
+  animation: about-photo-in 1.4s 0.15s var(--ease-calm) both;
+}
+.about-intro-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 26%;
+  animation: photo-settle 1.8s 0.15s var(--ease-calm) both;
+}
+.about-intro-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgb(23 43 58 / 0.35), transparent 40%);
+}
+.about-badge-top {
+  left: -1.5rem;
+  top: 12%;
+}
+.about-badge-side {
+  right: -1.75rem;
+  top: 46%;
+  animation-delay: 1.35s, 0.8s;
+}
+.about-badge-low {
+  left: 8%;
+  bottom: -1.1rem;
+  animation-delay: 1.5s, 1.6s;
+}
+@media (max-width: 639px) {
+  .about-badge-top {
+    left: -0.6rem;
+  }
+  .about-badge-side {
+    right: -0.6rem;
+  }
+}
+@keyframes about-photo-in {
+  from {
+    clip-path: inset(100% 0 0 0 round 2.25rem);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 2.25rem);
+  }
+}
+
+/* ---------- Journey: a vertical timeline filled by scrolling ---------- */
+/*
+ * Phones: the line runs down the left (x = --tl-x) and every card sits to its
+ * right. From 768px the line is centred and cards alternate, the first on the right.
+ */
+.tl {
+  --tl-x: 1.15rem;
+  --dot: 1.25rem;
+  display: grid;
+  gap: 2rem;
+  list-style: none;
+  padding: 0;
+}
+.tl-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--tl-x);
+  width: 2px;
+  translate: -50% 0;
+  border-radius: 2px;
+  background: var(--color-line-strong);
+}
+.tl-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform-origin: top;
+  transform: scaleY(var(--progress, 0));
+  background: linear-gradient(to bottom, rgb(182 138 86 / 0.55), var(--color-brass) 18%, var(--color-brass));
+  box-shadow: 0 0 12px rgb(182 138 86 / 0.45);
+}
+/* A small glowing point at the leading edge of the fill. */
+.tl-tip {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--progress, 0) * 100%);
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  translate: -50% -50%;
+  background: var(--color-brass);
+  box-shadow: 0 0 10px 2px rgb(182 138 86 / 0.7);
+  opacity: min(1, calc(var(--progress, 0) * 30));
+}
+.tl-item {
+  position: relative;
+  padding-left: calc(var(--tl-x) * 2 + 1.25rem);
+}
+.tl-dot {
+  position: absolute;
+  left: var(--tl-x);
+  top: 2.15rem;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: var(--dot);
+  height: var(--dot);
+  translate: -50% -50%;
+  border: 2px solid var(--color-line-strong);
+  border-radius: 50%;
+  background: var(--color-paper);
+  transition:
+    border-color 0.35s var(--ease-calm),
+    background-color 0.35s var(--ease-calm),
+    box-shadow 0.35s var(--ease-calm);
+}
+.tl-dot-core {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: var(--color-paper);
+  transform: scale(0);
+  transition: transform 0.35s var(--ease-calm);
+}
+.tl-item.is-reached .tl-dot {
+  border-color: var(--color-brass);
+  background: var(--color-brass);
+  box-shadow: 0 0 0 6px rgb(182 138 86 / 0.18);
+  animation: tl-pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.tl-item.is-reached .tl-dot-core {
+  transform: scale(1);
+}
+.tl-card {
+  position: relative;
+  padding: 1.5rem;
+  border: 1px solid var(--color-line);
+  border-radius: 1.5rem;
+  background:
+    radial-gradient(24rem 12rem at 0% 0%, rgb(182 138 86 / 0.06), transparent 70%), var(--color-surface);
+  box-shadow: 0 18px 40px -30px rgb(23 43 58 / 0.35);
+  transition:
+    opacity 0.6s var(--ease-calm),
+    transform 0.7s var(--ease-calm),
+    border-color 0.5s var(--ease-calm),
+    box-shadow 0.5s var(--ease-calm);
+}
+/* Not yet reached: a step back. (Only once the script runs, so nothing is ever hidden.) */
+.tl.is-live .tl-item:not(.is-reached) .tl-card {
+  opacity: 0.45;
+  transform: translate3d(0, 14px, 0) scale(0.985);
+}
+.tl-item.is-reached .tl-card {
+  border-color: rgb(182 138 86 / 0.45);
+  box-shadow: 0 24px 50px -30px rgb(23 43 58 / 0.45);
+}
+/* A small notch on the card's edge, pointing at the line. */
+.tl-card::before {
+  content: "";
+  position: absolute;
+  top: calc(2.15rem - 0.45rem);
+  left: -0.47rem;
+  width: 0.9rem;
+  height: 0.9rem;
+  rotate: 45deg;
+  border: 1px solid transparent;
+  border-bottom-color: var(--color-line);
+  border-left-color: var(--color-line);
+  background: var(--color-surface);
+  transition: border-color 0.5s var(--ease-calm);
+}
+.tl-item.is-reached .tl-card::before {
+  border-bottom-color: rgb(182 138 86 / 0.45);
+  border-left-color: rgb(182 138 86 / 0.45);
+}
+.tl-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+.tl-count {
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: var(--color-brass-soft);
+  color: var(--color-brass-ink);
+  font-size: 0.75rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.tl-label {
+  color: var(--color-mute);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.tl-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.85rem;
+  background: var(--color-sunk);
+  color: var(--color-brass-ink);
+  transition:
+    background-color 0.5s var(--ease-calm),
+    color 0.5s var(--ease-calm);
+}
+.tl-item.is-reached .tl-icon {
+  background: var(--color-brass);
+  color: #172b3a;
+}
+.tl-title {
+  margin-top: 0.85rem;
+  font-size: clamp(1.45rem, 3vw, 1.9rem);
+  line-height: 1.15;
+}
+.tl-text {
+  margin-top: 0.6rem;
+  color: var(--color-slate);
+}
+/* The peak of the journey (AIR 10) is set in midnight. */
+.tl-card.is-peak {
+  border-color: rgb(182 138 86 / 0.5);
+  background:
+    radial-gradient(26rem 14rem at 100% 0%, rgb(182 138 86 / 0.25), transparent 65%),
+    linear-gradient(155deg, var(--color-deep-2), var(--color-deep));
+  color: var(--color-on-deep);
+}
+.tl-card.is-peak::before {
+  background: var(--color-deep-2);
+  border-bottom-color: rgb(182 138 86 / 0.5);
+  border-left-color: rgb(182 138 86 / 0.5);
+}
+.tl-card.is-peak .tl-title {
+  color: var(--color-on-deep);
+}
+.tl-card.is-peak .tl-text {
+  color: rgb(247 244 238 / 0.75);
+}
+.tl-card.is-peak .tl-label {
+  color: var(--color-brass);
+}
+.tl-card.is-peak .tl-icon {
+  background: rgb(247 244 238 / 0.08);
+  color: var(--color-brass);
+}
+.tl-card.is-peak .about-tag {
+  border-color: rgb(182 138 86 / 0.45);
+  color: var(--color-on-deep);
+}
+@media (min-width: 768px) {
+  .tl {
+    --tl-x: 50%;
+    gap: 0;
+  }
+  .tl-item {
+    width: 50%;
+    padding: 0 0 3.5rem;
+  }
+  .tl-item:last-child {
+    padding-bottom: 0;
+  }
+  .tl-item.is-right {
+    margin-left: 50%;
+    padding-left: 3.25rem;
+  }
+  .tl-item.is-left {
+    padding-right: 3.25rem;
+  }
+  .tl-item.is-right .tl-dot {
+    left: 0;
+  }
+  .tl-item.is-left .tl-dot {
+    left: 100%;
+  }
+  /* Cards ease in from their own side. */
+  .tl.is-live .tl-item.is-right:not(.is-reached) .tl-card {
+    transform: translate3d(18px, 10px, 0) scale(0.985);
+  }
+  .tl.is-live .tl-item.is-left:not(.is-reached) .tl-card {
+    transform: translate3d(-18px, 10px, 0) scale(0.985);
+  }
+  .tl-item.is-left .tl-card::before {
+    left: auto;
+    right: -0.47rem;
+    rotate: -135deg;
+  }
+  .tl-card {
+    padding: 1.75rem 2rem;
+  }
+}
+@keyframes tl-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  55% {
+    transform: scale(1.35);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .about-reveal,
   .about-statement span {
@@ -564,8 +918,10 @@
   .about-statement .is-key {
     background-size: calc(100% - 0.3em) 3px;
   }
-  .about-station-body {
-    transform: none;
+  .about-station-body,
+  .tl-card,
+  .about-intro-frame {
+    transform: none !important;
   }
   .about-ribbon-track {
     flex-wrap: wrap;

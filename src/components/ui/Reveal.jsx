@@ -5,7 +5,14 @@ import useInView from "../../lib/useInView";
  * up, left, right, zoom, blur, wipe, left3d, right3d or rise3d (see index.css).
  * Other props (aria-label and so on) go to the element.
  */
-export default function Reveal({ as: Tag = "div", from = "up", delay = 0, className = "", children, ...rest }) {
+export default function Reveal({
+  as: Tag = "div",
+  from = "up",
+  delay = 0,
+  className = "",
+  children,
+  ...rest
+}) {
   const [ref, seen] = useInView();
   return (
     <Tag

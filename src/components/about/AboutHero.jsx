@@ -37,7 +37,11 @@ export default function AboutHero({ site }) {
   };
 
   return (
-    <section ref={stage} aria-labelledby="about-name" className="about-intro relative isolate px-4 pt-8 sm:px-6 lg:pt-14">
+    <section
+      ref={stage}
+      aria-labelledby="about-name"
+      className="about-intro relative isolate px-4 pt-8 sm:px-6 lg:pt-14"
+    >
       <span aria-hidden="true" className="about-intro-dots" />
       <div className="mx-auto grid max-w-page items-center gap-14 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-10">
         <div className="relative order-2 lg:order-1">
@@ -78,7 +82,11 @@ export default function AboutHero({ site }) {
               className="group inline-flex min-h-12 items-center gap-2 rounded-full border border-line-strong px-6 text-sm font-bold text-ink no-underline transition-colors hover:border-ink hover:bg-surface"
             >
               View postings
-              <ArrowRight size={16} aria-hidden="true" className="transition-transform group-hover:translate-x-1" />
+              <ArrowRight
+                size={16}
+                aria-hidden="true"
+                className="transition-transform group-hover:translate-x-1"
+              />
             </Link>
           </div>
           <div className="mt-4">

@@ -6,7 +6,7 @@ import useScrollFrame from "../../lib/useScrollFrame";
 import { HOMETOWN, STOPS } from "../../data/journey";
 
 /* Postings as stations on one gold line that fills while the section scrolls past. */
-export default function ServiceLine({ postings }) {
+export default function ServiceLine() {
   const line = useRef(null);
   const [active, setActive] = useState(-1);
 
@@ -19,8 +19,6 @@ export default function ServiceLine({ postings }) {
     el.style.setProperty("--progress", done.toFixed(4));
     setActive(done <= 0 ? -1 : Math.min(STOPS.length - 1, Math.floor(done * (STOPS.length - 1) + 0.05)));
   });
-
-  const pageOf = (place) => postings.find((p) => p.place.toLowerCase() === place.toLowerCase());
 
   return (
     <section
@@ -47,8 +45,7 @@ export default function ServiceLine({ postings }) {
             <House size={15} aria-hidden="true" /> {HOMETOWN.place} · home
           </p>
           <ol className="about-metro-stops">
-            {STOPS.map(({ place, role, current }, i) => {
-              const page = pageOf(place);
+            {STOPS.map(({ slug, place, role, current }, i) => {
               const state = i === active ? "is-active is-reached" : i < active ? "is-reached" : "";
               return (
                 <li key={place} data-stop className={`about-station ${state} ${current ? "is-current" : ""}`}>
@@ -61,9 +58,9 @@ export default function ServiceLine({ postings }) {
                       {current && <span className="about-now">Now</span>}
                     </h3>
                     <p className="mt-1 text-sm text-on-deep/70">{role}</p>
-                    {page && (
+                    {slug && (
                       <Link
-                        to={`/postings/${page.slug}`}
+                        to={`/postings/${slug}`}
                         className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-bold text-brass no-underline hover:underline"
                       >
                         See the work in {place} <ArrowUpRight size={15} aria-hidden="true" />
