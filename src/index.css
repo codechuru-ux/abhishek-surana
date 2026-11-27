@@ -342,6 +342,27 @@
 
   /* Content after a page's sticky navigation bar. Scroll anchoring is off here so
      that swapping a filtered list never nudges the pinned bar off the top. */
+  /*
+   * Navbar handover. PageNav sets --handover (how far below the top of the track
+   * its bar starts) and --handover-shift (that, minus the header's height). The
+   * track is then that tall, with a negative margin so the page below does not
+   * move; the sticky header rides inside it and is pushed out by the track's end
+   * at the very moment the page bar reaches the top. No variables: the track is
+   * the header's own height and the header just scrolls.
+   */
+  .header-track {
+    position: relative;
+    z-index: 40;
+    height: var(--handover, auto);
+    margin-bottom: calc(var(--handover-shift, 0px) * -1);
+    pointer-events: none;
+  }
+  .site-header {
+    position: sticky;
+    top: 0;
+    pointer-events: auto;
+  }
+
   /* <main> extends under the footer (--footer-h is set by PublicLayout) so a page's
      sticky bar, whose container is main, stays pinned to the end of the page.
      The negative margin keeps the layout exactly as before. */

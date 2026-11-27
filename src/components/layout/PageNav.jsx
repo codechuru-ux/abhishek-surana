@@ -59,6 +59,43 @@ export default function PageNav({
     return () => observer.disconnect();
   }, []);
 
+  /*
+   * Navbar handover: tell the header's track where this bar starts in the page,
+   * so the header waits at the top until this bar arrives and is pushed out by it
+   * (see .header-track in index.css). Measured from layout (offsetTop ignores the
+   * page-enter transform), again only when sizes change, never on scroll.
+   */
+  useLayoutEffect(() => {
+    const track = document.querySelector("[data-header-track]");
+    const header = track?.firstElementChild;
+    const root = document.documentElement;
+    if (!track || !header || !anchor.current) return undefined;
+    const pageTop = (el) => {
+      let y = 0;
+      for (let node = el; node; node = node.offsetParent) y += node.offsetTop;
+      return y;
+    };
+    const measure = () => {
+      if (!anchor.current) return;
+      const height = header.offsetHeight;
+      const handover = Math.max(height, pageTop(anchor.current) - pageTop(track));
+      root.style.setProperty("--handover", `${handover}px`);
+      root.style.setProperty("--handover-shift", `${handover - height}px`);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(document.body);
+    observer.observe(header);
+    window.addEventListener("resize", measure);
+    document.fonts?.ready.then(measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+      root.style.removeProperty("--handover");
+      root.style.removeProperty("--handover-shift");
+    };
+  }, []);
+
   /* Scroll-spy: the active section is the last one whose top has passed a line
      a little below the bar. At the very bottom of the page, the last section wins. */
   useEffect(() => {

@@ -97,45 +97,56 @@ export default function Header() {
 
   return (
     <>
-      {/* Full-width and in the normal flow: it scrolls away with the page, and each
-          page's own navigation bar (PageNav) takes over the top of the screen.
-          Name on the left, links in the centre, theme and back-to-top on the right. */}
-      <header className="relative z-40 border-b border-line bg-surface">
-        <a
-          href="#main"
-          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2"
-        >
-          Skip to content
-        </a>
-        <div className="mx-auto flex h-16 max-w-page items-center justify-between gap-3 px-4 sm:px-6 xl:grid xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-          <Link to="/" className="flex min-h-11 min-w-0 items-center gap-2.5 justify-self-start no-underline">
-            <Monogram size={38} />
-            <span className="truncate font-serif text-base font-bold tracking-tight text-ink sm:text-lg md:max-lg:hidden">
-              {name}
-            </span>
-          </Link>
-          <nav aria-label="Main" className="hidden md:block">
-            <ul className="flex items-center gap-0.5">
-              {NAV.map(({ to, label, icon: Icon, end }) =>
-                to === "/postings" ? (
-                  <PostingsNavItem key={to} />
-                ) : (
-                  <li key={to}>
-                    <NavLink to={to} end={end} className={desktopLink}>
-                      <Icon size={16} aria-hidden="true" />
-                      {label}
-                    </NavLink>
-                  </li>
-                )
-              )}
-            </ul>
-          </nav>
-          <div className="flex items-center justify-self-end gap-1.5">
-            <ThemeToggle />
-            <TopButton />
+      {/*
+        The header sits in a "track" in the normal flow. On a page with its own bar
+        (PageNav), the track reaches down to that bar's place in the page, and the
+        header is sticky inside it: it waits at the top while the page intro scrolls
+        by, then the end of the track pushes it out exactly as the page bar arrives
+        (and lets it back in on the way up). Without a page bar the track is just the
+        header's height, so the header simply scrolls away. See .header-track.
+        Name on the left, links in the centre, theme and back-to-top on the right.
+      */}
+      <div data-header-track className="header-track">
+        <header className="site-header border-b border-line bg-surface">
+          <a
+            href="#main"
+            className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2"
+          >
+            Skip to content
+          </a>
+          <div className="mx-auto flex h-16 max-w-page items-center justify-between gap-3 px-4 sm:px-6 xl:grid xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+            <Link
+              to="/"
+              className="flex min-h-11 min-w-0 items-center gap-2.5 justify-self-start no-underline"
+            >
+              <Monogram size={38} />
+              <span className="truncate font-serif text-base font-bold tracking-tight text-ink sm:text-lg md:max-lg:hidden">
+                {name}
+              </span>
+            </Link>
+            <nav aria-label="Main" className="hidden md:block">
+              <ul className="flex items-center gap-0.5">
+                {NAV.map(({ to, label, icon: Icon, end }) =>
+                  to === "/postings" ? (
+                    <PostingsNavItem key={to} />
+                  ) : (
+                    <li key={to}>
+                      <NavLink to={to} end={end} className={desktopLink}>
+                        <Icon size={16} aria-hidden="true" />
+                        {label}
+                      </NavLink>
+                    </li>
+                  )
+                )}
+              </ul>
+            </nav>
+            <div className="flex items-center justify-self-end gap-1.5">
+              <ThemeToggle />
+              <TopButton />
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
+      </div>
       <TabBar />
     </>
   );
