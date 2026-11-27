@@ -1,0 +1,856 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens: "Midnight & Bronze". Midnight Navy (#172B3A), Warm Ivory
+ * (#F7F4EE), Antique Bronze (#B68A56), Dusty Blue (#718A9A), Soft Sand (#E9E1D5).
+ * Components use only these (via Tailwind utilities such as bg-paper,
+ * text-ink, border-line). Values below are the light theme; the dark theme
+ * overrides the same variables under [data-theme="dark"].
+ * Roles: "navy" = primary (midnight in light, ivory in dark), "brass" = bronze
+ * accent, "deep" = the midnight band behind the hero and footer.
+ * --rgb-* hold raw channels for translucent tints in hand-written CSS.
+ */
+@theme {
+  --color-*: initial;
+  --color-paper: #f7f4ee;
+  --color-surface: #fffdf9;
+  --color-sunk: #f0ebe2;
+  --color-line: #e6dfd3;
+  --color-line-strong: #d2c7b6;
+  --color-ink: #172b3a;
+  --color-slate: #3d5161;
+  --color-mute: #556a7b;
+  --color-navy: #172b3a;
+  --color-navy-deep: #0f202c;
+  --color-navy-soft: #e7ecef;
+  --color-on-navy: #f7f4ee;
+  --color-brass: #b68a56;
+  --color-brass-ink: #855f33;
+  --color-brass-soft: #f3eadd;
+  --color-deep: #172b3a;
+  --color-deep-2: #213d52;
+  --color-on-deep: #f7f4ee;
+  --color-dusty: #718a9a;
+  --color-sand: #e9e1d5;
+  --color-danger: #a8372f;
+  --color-danger-soft: #f8e9e6;
+  --color-success: #3e6a86;
+  --color-success-soft: #e5edf2;
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  /* Display face for headings ("serif" is the historical role name). */
+  --font-serif: "Plus Jakarta Sans Variable", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-sans:
+    "Source Sans 3 Variable", "Noto Sans Devanagari", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.65;
+  --text-lg: 1.1875rem;
+  --text-lg--line-height: 1.6;
+  --text-xl: 1.4375rem;
+  --text-xl--line-height: 1.35;
+  --text-2xl: 1.8125rem;
+  --text-2xl--line-height: 1.25;
+  --text-3xl: 2.25rem;
+  --text-3xl--line-height: 1.15;
+  --text-4xl: 2.875rem;
+  --text-4xl--line-height: 1.08;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+
+  --shadow-card: 0 1px 2px rgb(23 43 58 / 0.04), 0 10px 28px -14px rgb(23 43 58 / 0.14);
+  --shadow-lift: 0 2px 4px rgb(23 43 58 / 0.05), 0 24px 48px -20px rgb(23 43 58 / 0.3);
+
+  --container-page: 76rem;
+  --container-read: 42rem;
+
+  --ease-calm: cubic-bezier(0.2, 0, 0, 1);
+
+  --animate-rise: rise 0.5s var(--ease-calm) both;
+  @keyframes drift {
+    to {
+      transform: translate3d(-6%, 4%, 0) scale(1.08);
+    }
+  }
+  @keyframes marquee {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+  }
+  @keyframes letter {
+    from {
+      opacity: 0;
+      transform: translateY(0.45em) rotate(4deg);
+      filter: blur(6px);
+    }
+  }
+  @keyframes shimmer {
+    to {
+      background-position: -200% 0;
+    }
+  }
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+  @keyframes grow {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes wipe {
+    from {
+      clip-path: inset(100% 0 0 0 round 1.25rem);
+    }
+  }
+  @keyframes unmask {
+    from {
+      clip-path: inset(0 0 100% 0);
+      transform: translateY(0.3em);
+    }
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-paper: #0d1922;
+  --color-surface: #13222e;
+  --color-sunk: #1a2c3a;
+  --color-line: #233746;
+  --color-line-strong: #344b5c;
+  --color-ink: #f3efe7;
+  --color-slate: #cdd5db;
+  --color-mute: #97a9b6;
+  --color-navy: #f3efe7;
+  --color-navy-deep: #e9e1d5;
+  --color-navy-soft: #1c3142;
+  --color-on-navy: #172b3a;
+  --color-brass: #c89e6b;
+  --color-brass-ink: #d8b78c;
+  --color-brass-soft: #2b2620;
+  --color-deep: #12222e;
+  --color-deep-2: #1f3a4f;
+  --color-on-deep: #f3efe7;
+  --color-dusty: #8da3b2;
+  --color-sand: #3a3229;
+  --color-danger: #e8877d;
+  --color-danger-soft: #3a1d1a;
+  --color-success: #8fb3cb;
+  --color-success-soft: #1b3040;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.25), 0 10px 28px -14px rgb(0 0 0 / 0.5);
+  --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.3), 0 24px 48px -20px rgb(0 0 0 / 0.65);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 4.5rem; /* clears the sticky page navigation bar */
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    transition:
+      background-color 0.3s var(--ease-calm),
+      color 0.3s var(--ease-calm);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-serif);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  /* Devanagari needs more vertical room than Latin text. */
+  :lang(hi),
+  .is-hindi {
+    line-height: 1.8;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-navy);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  ::selection {
+    background: var(--color-brass-soft);
+  }
+
+  img {
+    max-width: 100%;
+  }
+}
+
+@layer components {
+  /* Reading typography for rich text (articles, overviews, About). */
+  .prose {
+    font-size: var(--text-lg);
+    line-height: 1.75;
+    color: var(--color-ink);
+    overflow-wrap: break-word;
+  }
+  .prose > * + * {
+    margin-top: 1.1em;
+  }
+  .prose h2 {
+    font-size: var(--text-2xl);
+    margin-top: 1.8em;
+    line-height: 1.25;
+  }
+  .prose h3 {
+    font-size: var(--text-xl);
+    margin-top: 1.5em;
+  }
+  .prose h4 {
+    font-size: var(--text-lg);
+    margin-top: 1.4em;
+  }
+  .prose a {
+    color: var(--color-navy);
+    text-decoration: underline;
+    text-decoration-color: var(--color-line-strong);
+    text-underline-offset: 3px;
+  }
+  .prose a:hover {
+    text-decoration-color: var(--color-navy);
+  }
+  .prose ul {
+    list-style: disc;
+    padding-left: 1.4em;
+  }
+  .prose ol {
+    list-style: decimal;
+    padding-left: 1.4em;
+  }
+  .prose li + li {
+    margin-top: 0.4em;
+  }
+  .prose blockquote {
+    border-left: 2px solid var(--color-brass);
+    padding-left: 1.1em;
+    font-family: var(--font-serif);
+    font-style: italic;
+    color: var(--color-slate);
+  }
+  .prose hr {
+    border: 0;
+    border-top: 1px solid var(--color-line);
+    margin: 2.2em 0;
+  }
+  .prose img {
+    border-radius: var(--radius-md);
+  }
+  .prose iframe {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 0;
+    border-radius: var(--radius-md);
+  }
+  .prose code {
+    font-size: 0.9em;
+    background: var(--color-sunk);
+    padding: 0.1em 0.3em;
+    border-radius: 3px;
+  }
+  .prose-sm {
+    font-size: var(--text-base);
+  }
+
+  /* Every surface card sits on a soft shadow. */
+  .rounded-lg.border.bg-surface {
+    box-shadow: var(--shadow-card);
+  }
+
+  /* Clickable cards lift slightly on hover. */
+  a.rounded-lg.border,
+  .card-lift {
+    transition:
+      transform 0.25s var(--ease-calm),
+      box-shadow 0.25s var(--ease-calm),
+      border-color 0.25s var(--ease-calm);
+  }
+  a.rounded-lg.border:hover,
+  .card-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lift);
+    border-color: var(--color-line-strong);
+  }
+
+  /* Midnight band (hero, footer): a deep navy gradient, a whisper-fine bronze
+     lattice, a cool dusty-blue light from the top right and a faint bronze warmth. */
+  .deep-band {
+    position: relative;
+    isolation: isolate;
+    color: var(--color-on-deep);
+    background-color: var(--color-deep);
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cpath d='M24 0l24 24-24 24L0 24z' fill='none' stroke='%23b68a56' stroke-opacity='0.055'/%3E%3C/svg%3E"),
+      linear-gradient(155deg, var(--color-deep-2) 0%, var(--color-deep) 55%, #12222f 100%);
+    box-shadow:
+      inset 0 1px 0 rgb(247 244 238 / 0.06),
+      0 30px 60px -36px rgb(23 43 58 / 0.55);
+  }
+  :root[data-theme="dark"] .deep-band {
+    box-shadow:
+      inset 0 0 0 1px rgb(141 163 178 / 0.14),
+      0 30px 60px -36px rgb(0 0 0 / 0.7);
+  }
+  .deep-band::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(40rem 24rem at 82% 8%, rgb(113 138 154 / 0.22), transparent 65%),
+      radial-gradient(28rem 18rem at 70% 30%, rgb(182 138 86 / 0.1), transparent 60%),
+      radial-gradient(30rem 20rem at 5% 100%, rgb(182 138 86 / 0.07), transparent 60%);
+    animation: drift 18s ease-in-out infinite alternate;
+  }
+
+  /* Content after a page's sticky navigation bar. Scroll anchoring is off here so
+     that swapping a filtered list never nudges the pinned bar off the top. */
+  .page-nav ~ * {
+    overflow-anchor: none;
+  }
+
+  /* The floating capsule of a page's navigation bar: warm surface with a faint
+     bronze glow at the title end, a hairline highlight on top, and a soft navy
+     shadow that deepens once the bar is pinned. */
+  .page-nav-capsule {
+    background:
+      radial-gradient(20rem 6rem at 0% 50%, rgb(182 138 86 / 0.08), transparent 70%),
+      linear-gradient(
+        180deg,
+        var(--color-surface),
+        color-mix(in oklab, var(--color-surface) 90%, var(--color-sand))
+      );
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.7),
+      0 1px 2px rgb(23 43 58 / 0.04),
+      0 12px 30px -20px rgb(23 43 58 / 0.32);
+  }
+  .page-nav-capsule.is-stuck {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.7),
+      0 1px 2px rgb(23 43 58 / 0.06),
+      0 20px 44px -20px rgb(23 43 58 / 0.42);
+  }
+  .page-nav-pill {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.14),
+      0 6px 14px -6px rgb(23 43 58 / 0.55);
+  }
+  :root[data-theme="dark"] .page-nav-capsule {
+    background:
+      radial-gradient(20rem 6rem at 0% 50%, rgb(200 158 107 / 0.08), transparent 70%),
+      linear-gradient(180deg, color-mix(in oklab, var(--color-surface) 92%, white), var(--color-surface));
+    box-shadow:
+      inset 0 1px 0 rgb(243 239 231 / 0.05),
+      0 14px 32px -18px rgb(0 0 0 / 0.7);
+  }
+  :root[data-theme="dark"] .page-nav-capsule.is-stuck {
+    box-shadow:
+      inset 0 1px 0 rgb(243 239 231 / 0.05),
+      0 22px 46px -18px rgb(0 0 0 / 0.85);
+  }
+  :root[data-theme="dark"] .page-nav-pill {
+    box-shadow: 0 6px 16px -6px rgb(0 0 0 / 0.6);
+  }
+
+  /* Postings: district cards, initiative cards and the Postings menu share one
+     surface: warm ivory, a faint bronze glow in a corner, a soft navy shadow. */
+  .district-card,
+  .initiative-card {
+    background:
+      radial-gradient(34rem 18rem at 0% 0%, rgb(182 138 86 / 0.07), transparent 70%), var(--color-surface);
+    box-shadow:
+      0 1px 2px rgb(23 43 58 / 0.04),
+      0 18px 40px -28px rgb(23 43 58 / 0.35);
+  }
+  .district-card:hover,
+  .initiative-card:hover {
+    box-shadow:
+      0 2px 4px rgb(23 43 58 / 0.05),
+      0 34px 60px -30px rgb(23 43 58 / 0.42);
+  }
+  .postings-panel {
+    box-shadow:
+      0 2px 6px rgb(23 43 58 / 0.06),
+      0 30px 60px -24px rgb(23 43 58 / 0.4);
+  }
+  :root[data-theme="dark"] .district-card,
+  :root[data-theme="dark"] .initiative-card {
+    background:
+      radial-gradient(34rem 18rem at 0% 0%, rgb(200 158 107 / 0.06), transparent 70%), var(--color-surface);
+    box-shadow: 0 18px 40px -26px rgb(0 0 0 / 0.7);
+  }
+  :root[data-theme="dark"] .district-card:hover,
+  :root[data-theme="dark"] .initiative-card:hover {
+    box-shadow: 0 34px 60px -28px rgb(0 0 0 / 0.85);
+  }
+  :root[data-theme="dark"] .postings-panel {
+    box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.8);
+  }
+
+  /* ---------- Home hero ---------- */
+  .home-hero {
+    min-height: min(46rem, calc(100svh - 6rem));
+  }
+  /* The surname, huge and hollow, resting along the bottom of the stage. */
+  .home-hero-word {
+    position: absolute;
+    right: -1.5rem;
+    bottom: -2.2rem;
+    z-index: -1;
+    font-family: var(--font-serif);
+    font-size: clamp(7rem, 19vw, 17rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.05em;
+    color: transparent;
+    -webkit-text-stroke: 1px rgb(182 138 86 / 0.16);
+    pointer-events: none;
+    user-select: none;
+  }
+  .home-hero-last {
+    background: linear-gradient(100deg, #e8d4b6 0%, var(--color-brass) 45%, #e8d4b6 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    padding-bottom: 0.06em;
+  }
+  .home-portrait {
+    aspect-ratio: 4 / 5;
+    transform: perspective(1000px) rotateX(var(--ry, 0deg)) rotateY(var(--rx, 0deg));
+    transition: transform 0.4s var(--ease-calm);
+  }
+  .home-rings {
+    position: absolute;
+    left: 50%;
+    top: 46%;
+    width: 128%;
+    height: auto;
+    translate: -50% -50%;
+    z-index: -1;
+    overflow: visible;
+  }
+  .home-ring {
+    fill: none;
+    stroke: rgb(182 138 86 / 0.28);
+    stroke-width: 1;
+  }
+  .home-ring-dashed {
+    stroke-dasharray: 2 10;
+    transform-origin: 200px 200px;
+    animation: spin 120s linear infinite;
+  }
+  .home-ring-orbit {
+    transform-origin: 200px 200px;
+    animation: spin 28s linear infinite;
+  }
+  .home-ring-dot {
+    fill: var(--color-brass);
+  }
+  /* An arch: rounded top, softly rounded base. */
+  .home-arch,
+  .home-arch-outline {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px 999px 2rem 2rem;
+  }
+  .home-arch {
+    overflow: hidden;
+    background: var(--color-deep-2);
+    box-shadow:
+      0 40px 80px -40px rgb(0 0 0 / 0.7),
+      inset 0 0 0 1px rgb(247 244 238 / 0.08);
+    animation: arch-reveal 1.3s 0.25s var(--ease-calm) both;
+  }
+  .home-arch-outline {
+    border: 1px solid rgb(182 138 86 / 0.55);
+    translate: 0.9rem 0.9rem;
+    animation: fade-in 1s 1.1s var(--ease-calm) both;
+  }
+  .home-arch-photo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 28%;
+    animation: photo-settle 1.8s 0.25s var(--ease-calm) both;
+  }
+  /* Midnight rising from the base, so the busy background of the photo recedes. */
+  .home-arch-shade {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(to top, rgb(23 43 58 / 0.78), transparent 42%),
+      radial-gradient(120% 70% at 50% 0%, transparent 55%, rgb(23 43 58 / 0.35));
+  }
+  .home-chip {
+    position: absolute;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.55rem 0.95rem;
+    border-radius: 999px;
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    white-space: nowrap;
+    box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.55);
+    translate: 0 0 40px;
+  }
+  .home-chip svg {
+    color: var(--color-brass);
+  }
+  .home-chip-a {
+    left: -1.75rem;
+    top: 16%;
+    animation:
+      rise 0.8s 1.2s var(--ease-calm) both,
+      float-y 6s 2s ease-in-out infinite;
+  }
+  .home-chip-b {
+    right: -1.25rem;
+    bottom: 14%;
+    animation:
+      rise 0.8s 1.4s var(--ease-calm) both,
+      float-y 7s 2.4s ease-in-out infinite reverse;
+  }
+  @media (max-width: 639px) {
+    .home-chip-a {
+      left: -0.75rem;
+    }
+    .home-chip-b {
+      right: -0.5rem;
+    }
+  }
+  @keyframes arch-reveal {
+    from {
+      clip-path: inset(100% 0 0 0 round 999px 999px 2rem 2rem);
+    }
+    to {
+      clip-path: inset(0 0 0 0 round 999px 999px 2rem 2rem);
+    }
+  }
+  @keyframes photo-settle {
+    from {
+      transform: scale(1.18);
+    }
+  }
+  @keyframes float-y {
+    50% {
+      transform: translateY(-8px);
+    }
+  }
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* ---------- Footer ---------- */
+  /* Full width (edge to edge); a bronze hairline brightens at its centre. */
+  .site-footer {
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .site-footer-rule {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgb(182 138 86 / 0.7) 50%, transparent);
+  }
+
+  /* ---------- Home: Connect card ---------- */
+  .connect-card {
+    background:
+      radial-gradient(40rem 22rem at 0% 0%, rgb(182 138 86 / 0.1), transparent 65%),
+      radial-gradient(30rem 20rem at 100% 100%, rgb(113 138 154 / 0.12), transparent 65%),
+      var(--color-surface);
+    box-shadow:
+      0 1px 2px rgb(23 43 58 / 0.04),
+      0 30px 70px -40px rgb(23 43 58 / 0.4);
+  }
+  /* Concentric bronze arcs in the corner. */
+  .connect-arcs {
+    position: absolute;
+    right: -9rem;
+    top: -9rem;
+    z-index: -1;
+    width: 26rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: repeating-radial-gradient(
+      circle,
+      transparent 0 2.2rem,
+      rgb(182 138 86 / 0.16) 2.2rem calc(2.2rem + 1px)
+    );
+    mask-image: radial-gradient(circle, #000 35%, transparent 70%);
+  }
+  :root[data-theme="dark"] .connect-card {
+    box-shadow: 0 30px 70px -36px rgb(0 0 0 / 0.75);
+  }
+
+  /* Initiative modal: the backdrop fades in, the panel rises. */
+  .initiative-modal-backdrop {
+    animation: fade-in 0.3s var(--ease-calm) both;
+  }
+  .initiative-modal-panel {
+    animation: rise 0.45s var(--ease-calm) both;
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* Infinite horizontal ticker. The track holds the content twice. */
+  .marquee-track {
+    display: flex;
+    width: max-content;
+    animation: marquee 40s linear infinite;
+  }
+  .marquee:hover .marquee-track {
+    animation-play-state: paused;
+  }
+
+  /* Scroll-linked motion (where supported): sections fade up, headings
+     unmask, photos wipe in, and a gold progress line tracks the page. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .reveal {
+        animation: rise linear both;
+        animation-timeline: view();
+        animation-range: entry 0px entry 220px;
+      }
+      .reveal-heading {
+        animation: unmask linear both;
+        animation-timeline: view();
+        animation-range: entry 10% cover 30%;
+      }
+      /* A line that draws itself as its section scrolls into view. */
+      .reveal-grow {
+        animation: grow linear both;
+        animation-timeline: view();
+        animation-range: entry 20% cover 45%;
+      }
+      .reveal-wipe {
+        animation: wipe linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 80%;
+      }
+      .scroll-progress {
+        position: fixed;
+        inset: 0 0 auto;
+        z-index: 60;
+        height: 2px;
+        transform-origin: left;
+        background: linear-gradient(90deg, transparent, var(--color-brass) 30%, #e8d4b6);
+        animation: grow linear both;
+        animation-timeline: scroll(root);
+      }
+    }
+  }
+
+  /* One letter of an animated heading (see SplitText). */
+  .split-letter {
+    display: inline-block;
+    animation: letter 0.9s var(--ease-calm) both;
+  }
+
+  /* Slow gold shimmer across text. */
+  .gold-shimmer {
+    background: linear-gradient(100deg, var(--color-brass) 35%, #eedfc8 50%, var(--color-brass) 65%) 0 0 /
+      200% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent !important;
+    animation: shimmer 5s linear infinite;
+  }
+
+  /* Hand-drawn gold frame (an SVG rect with pathLength="1"). */
+  .draw-frame {
+    stroke-dasharray: 1;
+    animation: draw 2.2s 0.4s var(--ease-calm) both;
+  }
+
+  /* Gold line under the eyebrow label grows in. */
+  .eyebrow-grow::before {
+    transform-origin: left;
+    animation: grow 0.8s 0.2s var(--ease-calm) both;
+  }
+
+  /* A light sheen sweeps across on hover. */
+  .sheen {
+    position: relative;
+    overflow: hidden;
+  }
+  .sheen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.55) 50%, transparent 70%);
+    transform: translateX(-120%);
+    transition: transform 0.8s var(--ease-calm);
+    pointer-events: none;
+  }
+  .sheen:hover::after {
+    transform: translateX(120%);
+  }
+
+  /* Cursor-following gold spotlight inside the hero (desktop mouse only). */
+  .spotlight {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.5s;
+    background: radial-gradient(
+      22rem circle at var(--x, 50%) var(--y, 50%),
+      rgb(182 138 86 / 0.16),
+      transparent 70%
+    );
+  }
+  .group\/hero:hover .spotlight {
+    opacity: 1;
+  }
+
+  /* Small uppercase label with a saffron rule. */
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6em;
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-brass-ink);
+  }
+  .eyebrow::before {
+    content: "";
+    width: 1.5em;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--color-brass);
+  }
+}
+
+/*
+ * Scroll entrances shared by every page (see components/ui/Reveal.jsx): content
+ * fades and slides in once it reaches the screen. Unlayered on purpose, so these
+ * win over layered utilities exactly as they did when they lived in about.css.
+ */
+.about-reveal {
+  opacity: 0;
+  transform: translate3d(0, 32px, 0);
+  transition:
+    opacity 0.8s var(--ease-calm) var(--delay, 0ms),
+    transform 0.9s var(--ease-calm) var(--delay, 0ms);
+}
+.about-reveal[data-from="left"] {
+  transform: translate3d(-36px, 12px, 0);
+}
+.about-reveal[data-from="right"] {
+  transform: translate3d(36px, 12px, 0);
+}
+.about-reveal[data-from="zoom"] {
+  transform: scale(0.85);
+}
+.about-reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+.about-reveal[data-from="blur"] {
+  transform: translate3d(0, 24px, 0);
+  filter: blur(10px);
+  transition:
+    opacity 0.9s var(--ease-calm) var(--delay, 0ms),
+    transform 0.9s var(--ease-calm) var(--delay, 0ms),
+    filter 0.9s var(--ease-calm) var(--delay, 0ms);
+}
+.about-reveal[data-from="blur"].is-in {
+  filter: none;
+}
+.about-reveal[data-from="left3d"],
+.about-reveal[data-from="right3d"],
+.about-reveal[data-from="rise3d"] {
+  transition:
+    opacity 0.9s var(--ease-calm) var(--delay, 0ms),
+    transform 1.1s cubic-bezier(0.2, 0.9, 0.25, 1.08) var(--delay, 0ms);
+}
+.about-reveal[data-from="left3d"] {
+  transform: perspective(900px) translate3d(-60px, 20px, 0) rotateY(14deg);
+}
+.about-reveal[data-from="right3d"] {
+  transform: perspective(900px) translate3d(60px, 20px, 0) rotateY(-14deg);
+}
+.about-reveal[data-from="rise3d"] {
+  transform: perspective(900px) translate3d(0, 50px, 0) rotateX(18deg);
+}
+.about-reveal[data-from="wipe"] {
+  opacity: 1;
+  transform: none;
+  clip-path: inset(0 0 100% 0 round 1.5rem);
+  transition: clip-path 1.2s var(--ease-calm) var(--delay, 0ms);
+}
+.about-reveal[data-from="wipe"].is-in {
+  clip-path: inset(0 0 0 0 round 1.5rem);
+}
+@media (prefers-reduced-motion: reduce) {
+  .about-reveal {
+    opacity: 1;
+    transform: none !important;
+    filter: none;
+    clip-path: none;
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
