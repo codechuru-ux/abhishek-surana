@@ -1016,17 +1016,7 @@
 .reaction-idea[aria-pressed="true"] .reaction-icon {
   filter: drop-shadow(0 0 4px color-mix(in srgb, var(--color-brass) 70%, transparent));
 }
-/* While the server answers: the count of the chosen button breathes gently. */
-.reaction[data-pending] .reaction-count {
-  animation: reaction-wait 900ms ease-in-out infinite;
-}
-@keyframes reaction-wait {
-  50% {
-    opacity: 0.55;
-    transform: scale(0.92);
-  }
-}
-/* The count changes only when the server answers; it rolls in. */
+/* A changed count rolls in. */
 .reaction-count {
   display: inline-block;
 }

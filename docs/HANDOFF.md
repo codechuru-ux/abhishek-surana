@@ -60,9 +60,10 @@ checked in the browser first. Progress is shown, then "Processing…" while the 
 Errors show the server's message (`saveMessage` in `src/components/admin/kit.jsx`), e.g. 503 "Image uploads
 are not set up correctly on the server" when Cloudinary refuses the server's key.
 
-**Reactions and views.** Heart and lightbulb ("Insightful"; the API value is `thumbsUp`). A click animates at
-once; counts and the selected state change only with the server's answer, clicks are ignored while one is
-pending, and a failure offers "Try again". The Blogs page sends one `POST /posts/views` for the cards it has
+**Reactions and views.** Heart and lightbulb ("Insightful"; the API value is `thumbsUp`). A click changes the
+icon and count at once and animates; the choice is sent in the background, one request at a time (quick
+clicks are merged into the latest choice), and the server's counts then replace the local ones. A failure
+undoes the change and offers "Try again". The Blogs page sends one `POST /posts/views` for the cards it has
 shown (`src/lib/useViewTracking.js`), each id once per page load.
 
 ## 3. Environment variables
@@ -135,9 +136,9 @@ Render; building with `VITE_API_URL_OVERRIDE=/api` makes the cookie first-party 
   image change (same image), with no change ("Nothing to save"), and replacing an image; a failed upload
   (server message, no success, values and file kept, nothing saved) and a busy, single-request submit;
   disabled submit with the missing fields named; a new district with no content (navbar, overview cards,
-  empty states); Home showing exactly one update and one article; batch view counting (one request, server
-  totals, no increase on refresh); heart and lightbulb (animation, pending state, one request for a double
-  click, switching, failure and retry, persisted after reload); statistics cards moving in step with the bar
+  empty states); Home showing the two newest updates and articles; batch view counting (one request, server
+  totals, no increase on refresh); heart and lightbulb (instant count and colour, animation, no overlapping requests for quick
+  clicks, switching, failure and retry, persisted after reload); statistics cards moving in step with the bar
   and stopping before the footer, static on phones; delete confirmations and totals after deleting; password
   change and theme; no horizontal scroll and no broken images at 360, 768 and 1280 px; deleting a posting
   removes its photos and initiatives everywhere; only `visitor_id` and `as_theme` stored; no console errors.

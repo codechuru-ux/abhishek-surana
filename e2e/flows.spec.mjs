@@ -538,27 +538,44 @@ test("visitors: district pages, initiative popup, views and reactions", async ({
   expect((await opened).ok()).toBe(true);
   await expect(page.getByRole("heading", { level: 1, name: "Visited the new library today" })).toBeVisible();
 
-  // Heart: animates and waits for the server; the count changes only with its answer.
+  // Heart: the colour and count change at once, before the server answers.
   let puts = 0;
   const log = [];
   page.on("request", (r) => {
-    if (r.url().endsWith("/reaction")) log.push(`${Date.now() % 100000} ${r.method()} ${r.postData()}`);
-    if (r.method() === "PUT" && r.url().endsWith("/reaction")) puts++;
+    if (r.method() === "PUT" && r.url().endsWith("/reaction")) {
+      puts++;
+      log.push(r.postData());
+    }
   });
   const heart = page.getByRole("button", { name: /^Heart \(/ });
   await expect(heart).toHaveAttribute("aria-label", "Heart (0)");
-  await slowDown(page, "**/reaction");
-  // A double click: the second click comes while the first request is still pending.
+  await slowDown(page, "**/reaction", 1500);
+  let answered = page.waitForResponse((r) => r.url().endsWith("/reaction"));
+  await heart.click();
+  await expect(heart).toHaveAttribute("aria-label", "Heart (1)", { timeout: 300 }); // well before the 1.5 s answer
+  await expect(heart).toHaveAttribute("aria-pressed", "true");
+  await expect(heart).toHaveAttribute("data-anim", /\d+/);
+  await answered;
+  await expect(page.getByRole("button", { name: "Heart (1)" })).toHaveAttribute("aria-pressed", "true");
+  expect(puts).toBe(1);
+
+  // Three quick clicks (off, on, off): the screen follows each one, the requests never
+  // overlap, and only the final choice is sent after the running one.
+  puts = 0;
+  log.length = 0;
+  await slowDown(page, "**/reaction", 800);
   await heart.evaluate((el) => {
     el.click();
     el.click();
+    el.click();
   });
-  await expect(heart).toHaveAttribute("data-anim", /\d+/);
-  await expect(heart).toHaveAttribute("aria-busy", "true");
-  await expect(heart).toHaveAttribute("aria-label", "Heart (0)"); // no count before the server answers
-  await expect(page.getByRole("button", { name: "Heart (1)" })).toHaveAttribute("aria-pressed", "true");
-  await page.waitForTimeout(300);
-  expect(puts, `one request for a double click: ${log.join(" | ")}`).toBe(1);
+  await expect(heart).toHaveAttribute("aria-label", "Heart (0)", { timeout: 300 });
+  await expect(heart).toHaveAttribute("aria-pressed", "false");
+  await page.waitForTimeout(1500);
+  expect(puts, `at most two requests: ${log.join(" | ")}`).toBeLessThanOrEqual(2);
+  expect(JSON.parse(log.at(-1)).reaction, "the last request is the final choice").toBe(null);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Heart (0)" })).toHaveAttribute("aria-pressed", "false");
 
   // The lightbulb replaces thumbs up and switches the reaction.
   const bulb = page.getByRole("button", { name: /^Insightful \(/ });
@@ -569,7 +586,7 @@ test("visitors: district pages, initiative popup, views and reactions", async ({
   for (const name of ["Insightful (1)", "Heart (0)"])
     await expect(page.getByRole("button", { name }).locator("svg"), `${name}: one icon`).toHaveCount(1);
 
-  // A failed request keeps the saved state and offers to try again.
+  // A failed request: the instant change is undone, with a message and a retry.
   await page.route("**/reaction", (route) => route.fulfill({ status: 500, body: "{}" }), { times: 1 });
   await bulb.click();
   await expect(page.getByText("Your reaction could not be saved.")).toBeVisible();

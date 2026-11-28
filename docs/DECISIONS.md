@@ -155,3 +155,7 @@ its published contract. Decisions 7, 13–17, 21 and 24 above describe the old A
     panel's theme is the server setting (`PATCH /admin/settings`, read with `GET /settings`), shown only while
     the panel is mounted (`AdminThemeProvider`), which then hands `<html data-theme>` back to the visitor's
     theme. No new storage key was added, so only `visitor_id` and `as_theme` are ever stored.
+48. **Reactions are optimistic (supersedes the "confirmed by the server" part of 37).** A click changes the
+    icon and count at once. One request runs at a time; clicks made meanwhile are merged and only the
+    latest choice is sent next, then the server's counts replace the local ones. A failure reverts to the
+    last confirmed state with "Try again". Same `ReactionBar` for updates and articles everywhere.
