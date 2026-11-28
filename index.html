@@ -6,8 +6,10 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="theme-color" content="#f7f4ee" />
     <script>
+      // The visitor's own theme, before first paint. The admin panel has its own
+      // theme (loaded from the server), so the visitor's is not applied there.
       try {
-        if (localStorage.getItem("as_theme") === "dark") {
+        if (!/^\/admin(\/|$)/.test(location.pathname) && localStorage.getItem("as_theme") === "dark") {
           document.documentElement.dataset.theme = "dark";
           document.querySelector('meta[name="theme-color"]').setAttribute("content", "#0d1922");
         }

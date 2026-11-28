@@ -19,8 +19,10 @@ or posts. Static identity (name, short bio, profile photo, awards, About chapter
 | `/gallery`, `/gallery?district=` | All photos or one district's, "Load more" | `/photos` |
 | Old links | `/journey*`, `/initiatives*`, `/blogs*` redirect | none |
 
-The website theme (light or dark) comes from `GET /settings` and applies to every visitor
-(`src/lib/theme.js`). There is no visitor theme toggle.
+Two independent themes (`src/lib/theme.js`). Visitors switch light / dark with the button in the main
+navbar; the choice is kept on their device (`as_theme`) and applies only to the public pages. The admin
+panel has its own theme (My Account), saved on the server through `/admin/settings`; it applies only while
+the admin panel is open and never changes a visitor's theme.
 
 ## 2. Admin (`/admin`)
 
@@ -32,7 +34,7 @@ The website theme (light or dark) comes from `GET /settings` and applies to ever
 | `/admin/postings?search=` | Districts; `/admin/postings/new`, `/admin/postings/:id/edit` |
 | `/admin/photos?district=<id>&search=` | One district's photos; `/admin/photos/new?district=<id>`, `/admin/photos/:id/edit` |
 | `/admin/initiatives?district=<id>&search=` | One district's initiatives; same pattern as photos |
-| `/admin/account` | Change password (live rules) and the website theme |
+| `/admin/account` | Change password (live rules) and the admin panel's theme |
 
 Code: `src/pages/admin/` (pages), `src/components/admin/` (`ContentForm` is the one create/edit form for
 all four content types, `kit.jsx` holds the image picker, search box, pagination and district selector).

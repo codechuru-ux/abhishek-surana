@@ -150,3 +150,8 @@ its published contract. Decisions 7, 13–17, 21 and 24 above describe the old A
 46. **One photo grid everywhere.** The Gallery's even 4:3 grid (2 / 3 / 4 / 5 columns, 0.75rem then 1rem
     gaps, 1.35rem corners, `object-fit: cover`) is now `PhotoGrid`'s only layout, used by the Gallery, the
     Home photos section and district pages. The district mosaic and the Home bento layout were removed.
+47. **Separate public and admin themes (supersedes 31).** The visitor theme switch is back in the main navbar
+    (as before the migration): each visitor's choice, `localStorage("as_theme")`, public pages only. The admin
+    panel's theme is the server setting (`PATCH /admin/settings`, read with `GET /settings`), shown only while
+    the panel is mounted (`AdminThemeProvider`), which then hands `<html data-theme>` back to the visitor's
+    theme. No new storage key was added, so only `visitor_id` and `as_theme` are ever stored.

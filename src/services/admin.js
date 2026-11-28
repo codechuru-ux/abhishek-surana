@@ -39,7 +39,7 @@ export const me = async () => unwrap(await api.get("/admin/me"));
 /* My Account */
 export const changePassword = async (fields) => unwrap(await api.patch("/admin/account/password", fields));
 
-/* Website theme (applies to every visitor) */
+/* The admin panel's theme (the public website's theme is each visitor's own choice) */
 export const settings = {
   get: async () => unwrap(await api.get("/admin/settings")),
   update: async (theme) => unwrap(await api.patch("/admin/settings", { theme })),

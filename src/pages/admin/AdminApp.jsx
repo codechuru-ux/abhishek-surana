@@ -18,6 +18,7 @@ import { PageSkeleton } from "../../components/ui/States";
 import Button from "../../components/ui/Button";
 import Monogram from "../../components/layout/Monogram";
 import { SessionProvider, useSession } from "./session";
+import { AdminThemeProvider } from "../../lib/theme";
 import Login from "./Login";
 
 const Dashboard = lazy(() => import("./Dashboard"));
@@ -168,9 +169,12 @@ function RequireAdmin({ children }) {
 
 export default function AdminApp() {
   return (
-    <SessionProvider>
-      <AdminRoutes />
-    </SessionProvider>
+    // The admin panel's own theme, independent of the public website's.
+    <AdminThemeProvider>
+      <SessionProvider>
+        <AdminRoutes />
+      </SessionProvider>
+    </AdminThemeProvider>
   );
 }
 

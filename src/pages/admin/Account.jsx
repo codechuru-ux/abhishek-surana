@@ -1,11 +1,10 @@
 import { useId, useRef, useState } from "react";
 import { Check, CheckCircle2, Circle, Eye, EyeOff, LoaderCircle, Moon, Sun } from "lucide-react";
 import Button from "../../components/ui/Button";
-import { ErrorState, Skeleton } from "../../components/ui/States";
+import { Skeleton } from "../../components/ui/States";
 import { Card, PageHeader, inputClass, useFeedback } from "../../components/admin/ui";
 import { errorMap, focusFirstInvalid, saveMessage } from "../../components/admin/kit";
-import useFetch from "../../lib/useFetch";
-import { applyTheme } from "../../lib/theme";
+import { useAdminTheme } from "../../lib/theme";
 import { changePassword, settings } from "../../services/admin";
 
 /* The server's rules for a new password, checked as the admin types. */
@@ -212,21 +211,21 @@ const THEMES = [
   { id: "dark", label: "Dark", icon: Moon, colors: ["#0d1922", "#e9e1d5", "#c9a06d", "#172b3a"] },
 ];
 
+/* The admin panel's theme: saved on the server, shown only in the admin panel. */
 function ThemeCard() {
   const { toast } = useFeedback();
-  const current = useFetch(settings.get, []);
-  const [chosen, setChosen] = useState(null);
+  const current = useAdminTheme();
   const [busy, setBusy] = useState(null);
-  const theme = chosen || current.data?.theme || "light";
+  const theme = current.theme;
 
   const choose = async (id) => {
     if (id === theme || busy) return;
     setBusy(id);
     try {
       const saved = await settings.update(id);
-      const value = applyTheme(saved?.theme || id);
-      setChosen(value);
-      toast(`The website now uses the ${value} theme.`);
+      const value = saved?.theme === "dark" ? "dark" : saved?.theme === "light" ? "light" : id;
+      current.setTheme(value);
+      toast(`The admin panel now uses the ${value} theme.`);
     } catch (error) {
       toast(saveMessage(error), "error");
     } finally {
@@ -235,16 +234,17 @@ function ThemeCard() {
   };
 
   return (
-    <Card title="Website theme" description="Applies to every visitor of the website.">
+    <Card
+      title="Admin panel theme"
+      description="Applies to the admin panel only. Visitors choose their own theme with the switch in the website's navbar."
+    >
       {current.loading ? (
         <div className="grid max-w-xl gap-4 sm:grid-cols-2">
           <Skeleton className="h-32" />
           <Skeleton className="h-32" />
         </div>
-      ) : current.error ? (
-        <ErrorState error={current.error} onRetry={current.reload} />
       ) : (
-        <div role="radiogroup" aria-label="Website theme" className="grid max-w-xl gap-4 sm:grid-cols-2">
+        <div role="radiogroup" aria-label="Admin panel theme" className="grid max-w-xl gap-4 sm:grid-cols-2">
           {THEMES.map(({ id, label, icon: Icon, colors }) => {
             const active = id === theme;
             return (

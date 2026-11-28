@@ -11,7 +11,7 @@ const CARDS = [
   ["/admin/postings", "Postings", "Add districts, set the current posting and edit each district page.", MapPinned],
   ["/admin/photos", "Photos", "Add photographs to a district's gallery.", Images],
   ["/admin/initiatives", "Initiatives", "Describe the work done in each district.", Lightbulb],
-  ["/admin/account", "My Account", "Change your password and the website theme.", UserRound],
+  ["/admin/account", "My Account", "Change your password and the admin panel theme.", UserRound],
 ];
 
 function Welcome() {

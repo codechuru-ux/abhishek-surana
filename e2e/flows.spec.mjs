@@ -726,14 +726,27 @@ test("my account: password rules, change, and the website theme", async ({ page,
   await expect(other.getByText("Your session ended. Please sign in again.")).toBeVisible();
   await other.close();
 
+  // The admin panel's theme: only the admin panel changes.
   await page.getByRole("radio", { name: /Dark/ }).click();
   await expect(page.getByRole("radio", { name: /Dark/ })).toHaveAttribute("aria-checked", "true");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   const visitor = await browser.newPage();
   await visitor.goto("/");
+  await expect(visitor.locator("html")).toHaveAttribute("data-theme", "light");
+
+  // The visitor's own switch in the main navbar: the public site only, remembered on reload.
+  await visitor.getByRole("button", { name: "Switch to dark theme" }).click();
   await expect(visitor.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(visitor.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#0d1922");
+  await visitor.reload();
+  await expect(visitor.locator("html")).toHaveAttribute("data-theme", "dark");
+  await visitor.getByRole("button", { name: "Switch to light theme" }).click();
+  await expect(visitor.locator("html")).toHaveAttribute("data-theme", "light");
   await visitor.close();
+
+  // Back in the admin panel, still dark; switching it to light leaves visitors alone.
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.getByRole("radio", { name: /Light/ }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 
