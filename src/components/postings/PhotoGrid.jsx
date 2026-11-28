@@ -67,7 +67,6 @@ export default function PhotoGrid({
   emptyIcon,
   onMore,
   loadingMore,
-  compact = false,
 }) {
   const [index, setIndex] = useState(-1);
   if (!photos.length)
@@ -78,25 +77,13 @@ export default function PhotoGrid({
     );
 
   const items = photoItems(photos, { linkDistrict });
-  // District pages: a six-column rhythm on large screens, two wide photographs then
-  // three. Compact (the Gallery): every photograph the same size, more per row.
-  const span = (i) =>
-    compact
-      ? ""
-      : `${i % 5 < 2 ? "lg:col-span-3" : "lg:col-span-2"} ${photos.length % 2 === 1 && i === 0 ? "col-span-2" : ""}`;
-  const ratio = (i) => (compact ? "4 / 3" : i % 5 < 2 ? "3 / 2" : "4 / 3");
 
   return (
     <>
-      <ul
-        className={
-          compact
-            ? "grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 2xl:grid-cols-5"
-            : "grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-6"
-        }
-      >
+      {/* Every photograph the same 4:3 card, 2 / 3 / 4 / 5 per row: the Gallery, Home and district pages. */}
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 2xl:grid-cols-5">
         {items.map((item, i) => (
-          <li key={photos[i].id} className={`min-w-0 ${span(i)}`}>
+          <li key={photos[i].id} className="min-w-0">
             <button
               type="button"
               onClick={() => setIndex(i)}
@@ -106,9 +93,9 @@ export default function PhotoGrid({
               <Img
                 image={item.image}
                 alt={item.alt}
-                ratio={ratio(i)}
-                width={compact ? 640 : 1200}
-                sizes={compact ? "(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw" : "50vw"}
+                ratio="4 / 3"
+                width={640}
+                sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
                 imgClassName="transition-transform duration-[1200ms] ease-calm group-hover:scale-[1.05]"
               />
               <PhotoTitle>{item.title}</PhotoTitle>

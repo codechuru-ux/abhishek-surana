@@ -17,60 +17,75 @@ import useFetch from "../lib/useFetch";
 import { useCurrentDistrict } from "../lib/shared";
 import { PHOTO, PROFILE } from "../lib/siteProfile";
 import { hasDevanagari } from "../lib/format";
-import { getLatestInitiatives, getLatestPosts, getPhotos } from "../services/public";
+import { getLatestInitiatives, getPhotos, getPosts } from "../services/public";
 
-/* One slot of the live feed: the newest post of a type, or a calm empty state. */
-/* One slot of the live feed: the newest post of a type as a small preview (title and
-   the start of its description), or a calm empty state. */
-function Slot({ label, post, empty }) {
-  const head = (
-    <span className="flex items-center gap-2 text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-mute">
-      <span aria-hidden="true" className="size-1.5 rounded-full bg-brass" />
-      {label}
-    </span>
-  );
-  if (!post)
-    return (
-      <div className="rounded-[1.25rem] border border-dashed border-line-strong p-5">
-        {head}
-        <p className="mt-3 text-sm text-slate">{empty}</p>
-      </div>
-    );
+/* One post in the live feed: its title and the start of its description, nothing else. */
+function Preview({ post }) {
   return (
     <Link
       to={`/writings/${post.slug}`}
       aria-label={post.title}
-      className="group flex min-w-0 flex-col rounded-[1.25rem] border border-line bg-surface p-5 no-underline shadow-card transition-[transform,border-color] duration-300 hover:-translate-y-0.5 hover:border-line-strong"
+      className="group flex min-w-0 flex-col rounded-[1.25rem] border border-line bg-surface p-4 no-underline shadow-card transition-[transform,border-color] duration-300 hover:-translate-y-0.5 hover:border-line-strong sm:p-5"
     >
-      {head}
       <span
-        className={`mt-3 line-clamp-2 break-words font-serif text-lg font-bold leading-snug text-ink group-hover:text-navy ${hasDevanagari(post.title) ? "is-hindi" : ""}`}
+        className={`line-clamp-2 break-words font-serif text-base font-bold leading-snug text-ink group-hover:text-navy sm:text-lg ${hasDevanagari(post.title) ? "is-hindi" : ""}`}
       >
         {post.title}
       </span>
-      <span className="mt-2 line-clamp-3 break-words text-[0.9375rem] leading-relaxed text-slate">
+      <span className="mt-1.5 line-clamp-2 break-words text-sm leading-relaxed text-slate">
         {post.description}
       </span>
     </Link>
   );
 }
 
-/* Exactly the newest update and the newest article (GET /posts/latest), each on its own. */
+/* Updates or articles: a small heading, then up to two previews (or a calm empty state). */
+function Group({ label, posts, empty }) {
+  return (
+    <section aria-label={label} className="min-w-0">
+      <h3 className="flex items-center gap-2 text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-mute">
+        <span aria-hidden="true" className="size-1.5 rounded-full bg-brass" />
+        {label}
+      </h3>
+      <div className="mt-3 grid gap-3">
+        {posts.length ? (
+          posts.map((post) => <Preview key={post.id} post={post} />)
+        ) : (
+          <p className="rounded-[1.25rem] border border-dashed border-line-strong p-4 text-sm text-slate">
+            {empty}
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/* The two newest updates and the two newest articles (GET /posts, newest first, limit 2 each). */
+const loadLatest = () =>
+  Promise.all([getPosts({ type: "update", limit: 2 }), getPosts({ type: "article", limit: 2 })]).then(
+    ([updates, articles]) => ({ updates: updates.items, articles: articles.items })
+  );
+
 function LiveFeed() {
-  const latest = useFetch(getLatestPosts, []);
+  const latest = useFetch(loadLatest, []);
   if (latest.loading)
     return (
       <div className="grid gap-4 sm:grid-cols-2" role="status" aria-label="Loading the latest posts">
-        <Skeleton className="h-36 rounded-[1.25rem]" />
-        <Skeleton className="h-36 rounded-[1.25rem]" />
+        {[0, 1].map((i) => (
+          <div key={i} className="grid gap-3">
+            <Skeleton className="h-3 w-24" />
+            <Skeleton className="h-24 rounded-[1.25rem]" />
+            <Skeleton className="h-24 rounded-[1.25rem]" />
+          </div>
+        ))}
       </div>
     );
   if (latest.error) return <ErrorState error={latest.error} onRetry={latest.reload} />;
   return (
-    <section aria-label="Latest posts" className="grid gap-4 sm:grid-cols-2">
-      <Slot label="Latest update" post={latest.data?.update} empty="No updates yet." />
-      <Slot label="Latest article" post={latest.data?.article} empty="No articles yet." />
-    </section>
+    <div aria-label="Latest posts" className="grid gap-6 sm:grid-cols-2 sm:gap-4">
+      <Group label="Latest updates" posts={latest.data.updates} empty="No updates yet." />
+      <Group label="Latest articles" posts={latest.data.articles} empty="No articles yet." />
+    </div>
   );
 }
 
@@ -184,12 +199,12 @@ export default function Home() {
         <SectionHead
           id="latest-title"
           label="Live feed"
-          title="Latest update and article"
+          title="Latest updates and articles"
           to="/writings"
           cta="All blogs"
         />
         <p className="mt-4 max-w-2xl text-lg text-slate">
-          The newest update and the newest article. Open either to read it in full.
+          The two newest updates and articles. Open any to read it in full.
         </p>
         <div className="mt-10 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <Reveal className="min-w-0">

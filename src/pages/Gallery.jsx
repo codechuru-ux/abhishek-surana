@@ -68,7 +68,6 @@ export default function Gallery() {
             <PhotoGrid
               photos={photos.items}
               linkDistrict
-              compact
               emptyText={
                 chosen ? `No photographs from ${chosen.name} yet.` : "Photographs will appear here soon."
               }

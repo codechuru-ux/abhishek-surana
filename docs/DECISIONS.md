@@ -144,3 +144,9 @@ its published contract. Decisions 7, 13–17, 21 and 24 above describe the old A
     15rem stops on wide screens) instead of a strip that ran past the screen edge. The Home Live Feed shows
     two compact cards, title and description only. The Gallery uses an even 4:3 grid (2 / 3 / 4 / 5 columns);
     district pages keep their mosaic.
+45. **Live Feed: two of each, from the list endpoint.** `GET /posts/latest` returns one post per type, so the
+    Home feed asks `GET /posts?type=update&limit=2` and `…type=article&limit=2` (newest first, deleted posts
+    are gone) in parallel. Two labelled groups, cards with title and description only.
+46. **One photo grid everywhere.** The Gallery's even 4:3 grid (2 / 3 / 4 / 5 columns, 0.75rem then 1rem
+    gaps, 1.35rem corners, `object-fit: cover`) is now `PhotoGrid`'s only layout, used by the Gallery, the
+    Home photos section and district pages. The district mosaic and the Home bento layout were removed.

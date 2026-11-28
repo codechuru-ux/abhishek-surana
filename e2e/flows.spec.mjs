@@ -423,23 +423,43 @@ test("admin publishes an update and an article, edits them and replaces an image
   await expect(page.getByText('No articles match "library".')).toBeVisible();
 });
 
-test("home live feed: exactly the newest update and the newest article", async ({ page, request }) => {
-  const extra = await request.post(`${API}/admin/posts`, {
-    headers: await adminHeaders(request),
-    multipart: { type: "update", title: "An older-looking second update", description: "Second." },
-  });
-  expect(extra.ok()).toBe(true);
+test("home live feed: the two newest updates and the two newest articles", async ({ page, request }) => {
+  const headers = await adminHeaders(request);
+  const add = async (title) => {
+    const res = await request.post(`${API}/admin/posts`, {
+      headers,
+      multipart: { type: "update", title, description: `${title}.` },
+    });
+    expect(res.ok()).toBe(true);
+    return (await res.json()).data.id;
+  };
+  await add("An older-looking second update");
+  // A third, newest update: only the two newest may show. Removed again at the end.
+  const third = await add("A third update for the feed");
 
   await page.goto("/");
   const feed = page.locator("#home-live-feed");
-  await expect(feed.locator('[aria-label="Latest posts"] > *')).toHaveCount(2);
-  await expect(feed.getByTitle("Views")).toHaveCount(0); // a compact preview: title and description only
-  await expect(feed.getByText("Latest update", { exact: true })).toBeVisible();
-  await expect(feed.getByText("Latest article", { exact: true })).toBeVisible();
-  await expect(feed.getByRole("link", { name: "An older-looking second update" })).toBeVisible();
-  await expect(feed.getByRole("link", { name: "On water conservation in Churu" })).toBeVisible();
-  await expect(feed.getByText("Visited the new library today")).toHaveCount(0);
+  const updates = feed.getByRole("region", { name: "Latest updates" });
+  const articles = feed.getByRole("region", { name: "Latest articles" });
+  await expect(updates.getByRole("link")).toHaveText([
+    /A third update for the feed/,
+    /An older-looking second update/,
+  ]);
+  await expect(updates.getByText("Visited the new library today")).toHaveCount(0);
+  // Only one article exists: it shows alone, without breaking the layout.
+  await expect(articles.getByRole("link")).toHaveText([/On water conservation in Churu/]);
+  // A compact preview: title and description only.
+  await expect(feed.getByTitle("Views")).toHaveCount(0);
+  await expect(feed.getByRole("button", { name: /Heart|Insightful/ })).toHaveCount(0);
+  await expect(updates.locator("img")).toHaveCount(0);
   await expect(page.getByText("Thoughts & articles")).toHaveCount(0);
+
+  expect((await request.delete(`${API}/admin/posts/${third}`, { headers })).ok()).toBe(true);
+  await page.reload();
+  await expect(updates.getByRole("link")).toHaveText([
+    /An older-looking second update/,
+    /Visited the new library today/,
+  ]);
 
   await page
     .getByRole("navigation", { name: "On this page" })

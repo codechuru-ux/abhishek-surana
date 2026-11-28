@@ -9,7 +9,7 @@ or posts. Static identity (name, short bio, profile photo, awards, About chapter
 
 | Address | What it shows | API |
 |---|---|---|
-| `/` | Hero with the current posting; Live Feed with exactly the newest update and the newest article; latest initiative per district, photos, postings | `/posts/latest`, `/districts`, `/districts/current`, `/initiatives/latest`, `/photos?limit=8` |
+| `/` | Hero with the current posting; Live Feed with the two newest updates and the two newest articles (title and description only); latest initiative per district, photos, postings | `/posts?type=update&limit=2`, `/posts?type=article&limit=2`, `/districts`, `/districts/current`, `/initiatives/latest`, `/photos?limit=8` |
 | `/about` | Static profile and chapters; the service line lists the postings | `/districts`, `/districts/current` |
 | `/postings` | One card per district, current first | `/districts` |
 | `/postings/:slug` | District page. The local navbar always has Overview, Initiatives and Photos; Overview is cards built from the posting's fields; empty sections say "Yet to be uploaded" / "Photos coming soon" | `/districts/:slug`, `…/photos`, `…/initiatives` |

@@ -319,7 +319,7 @@ function Photos({ district, list }) {
       <div className="mt-10">
         {list.loading ? (
           <div
-            className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3"
+            className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 2xl:grid-cols-5"
             role="status"
             aria-label="Loading photographs"
           >

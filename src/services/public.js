@@ -39,10 +39,6 @@ export const getPost = async (slug) =>
 /* Totals per type: { updates, articles, total }. */
 export const getPostStats = async () => unwrap(await api.get("/posts/stats"));
 
-/* The newest update and the newest article, each chosen on its own: { update, article } (either may be null). */
-export const getLatestPosts = async () =>
-  unwrap(await api.get("/posts/latest", { params: { visitorId: visitorId() } }));
-
 /* Counts a view (the server counts a visitor once per post per 6 hours). */
 export const countView = async (id) =>
   unwrap(await api.post(`/posts/${id}/view`, { visitorId: visitorId() }));
