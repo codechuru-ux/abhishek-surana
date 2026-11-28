@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, Landmark, MapPin } from "lucide-react";
 import PlaceImage from "./PlaceImage";
 
+/* "Current" / "Earlier" (the API's tenure). */
 export function StatusChip({ current, className = "" }) {
   return current ? (
     <span
@@ -22,12 +23,12 @@ export function StatusChip({ current, className = "" }) {
   );
 }
 
-/* One posting on the Postings page: the story on the left, its landmark on the right. */
-export default function DistrictCard({ posting, index }) {
+/* One posting on the Postings page (a district from GET /districts): text left, hero image right. */
+export default function DistrictCard({ district: posting, index }) {
   return (
     <Link
       to={`/postings/${posting.slug}`}
-      aria-label={`${posting.place}: ${posting.designation}`}
+      aria-label={`${posting.name}: ${posting.designation}`}
       className="district-card group relative grid overflow-hidden rounded-[2rem] border border-line p-2.5 no-underline transition-[transform,box-shadow,border-color] duration-500 ease-calm hover:-translate-y-1 hover:border-line-strong sm:p-3 md:grid-cols-[minmax(0,1fr)_minmax(0,0.92fr)] md:p-3.5"
     >
       <div className="order-2 flex min-w-0 flex-col px-3.5 pb-4 pt-5 sm:px-6 sm:pb-6 sm:pt-7 md:order-1 md:px-8 md:py-8 lg:px-10 lg:py-10">
@@ -36,17 +37,21 @@ export default function DistrictCard({ posting, index }) {
             {String(index + 1).padStart(2, "0")}
           </span>
           <span aria-hidden="true" className="h-px w-8 bg-line-strong" />
-          <StatusChip current={posting.current} />
+          <StatusChip current={posting.isCurrent} />
         </div>
 
         <h2 className="mt-5 text-[2.25rem] leading-[1.02] tracking-tight text-ink transition-colors duration-300 group-hover:text-navy sm:text-5xl lg:text-[3.5rem]">
-          {posting.place}
+          {posting.name}
         </h2>
         <p className="mt-3 flex items-start gap-2 text-[0.9375rem] font-semibold leading-snug text-brass-ink">
           <Landmark size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
           {posting.designation}
         </p>
-        <p className="mt-4 max-w-xl text-base leading-relaxed text-slate">{posting.summary}</p>
+        {(posting.tagline || posting.description) && (
+          <p className="mt-4 line-clamp-3 max-w-xl whitespace-pre-line text-base leading-relaxed text-slate">
+            {posting.tagline || posting.description}
+          </p>
+        )}
 
         <span className="mt-7 inline-flex items-center gap-3 text-sm font-bold text-ink md:mt-auto md:pt-8">
           <span className="flex size-10 items-center justify-center rounded-full border border-line-strong text-ink transition-all duration-300 group-hover:border-navy group-hover:bg-navy group-hover:text-on-navy">
@@ -68,15 +73,15 @@ export default function DistrictCard({ posting, index }) {
 
       <div className="relative order-1 md:order-2">
         <PlaceImage
-          posting={posting}
+          district={posting}
           sizes="(min-width: 768px) 46vw, 100vw"
-          className="aspect-[16/10] h-full w-full rounded-[1.5rem] md:aspect-auto md:min-h-[21rem]"
-          imgClassName="transition-transform duration-[1200ms] ease-calm group-hover:scale-[1.04]"
+          className="relative aspect-[16/10] h-full w-full rounded-[1.5rem] md:aspect-auto md:min-h-[21rem]"
+          imgClassName="md:absolute md:inset-0 transition-transform duration-[1200ms] ease-calm group-hover:scale-[1.04]"
         />
-        {posting.landmark && (
+        {posting.state && (
           <span className="absolute bottom-3 left-3 inline-flex max-w-[calc(100%-1.5rem)] items-center gap-1.5 rounded-full bg-deep/85 px-3 py-1.5 text-xs font-semibold text-on-deep">
             <MapPin size={13} aria-hidden="true" className="shrink-0 text-brass" />
-            <span className="truncate">{posting.landmark.name}</span>
+            <span className="truncate">{posting.state}</span>
           </span>
         )}
       </div>

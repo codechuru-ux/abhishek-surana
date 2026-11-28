@@ -1,32 +1,42 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Expand, FileClock, Landmark, MapPin } from "lucide-react";
+import { useEffect } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  BadgeCheck,
+  Camera,
+  History,
+  Landmark,
+  Lightbulb,
+  MapPin,
+  ScrollText,
+} from "lucide-react";
 import Seo from "../components/ui/Seo";
-import Img from "../components/ui/Img";
-import Lightbox from "../components/ui/Lightbox";
+import Button from "../components/ui/Button";
 import PageNav from "../components/layout/PageNav";
 import PlaceImage from "../components/postings/PlaceImage";
+import PhotoGrid, { Pending } from "../components/postings/PhotoGrid";
 import InitiativeModal from "../components/postings/InitiativeModal";
 import { StatusChip } from "../components/postings/DistrictCard";
-import { neighbours } from "../data/postings";
+import { ErrorState, PageSkeleton, Skeleton } from "../components/ui/States";
+import NotFound from "./NotFound";
+import useFetch from "../lib/useFetch";
+import usePaged from "../lib/usePaged";
+import { useDistricts } from "../lib/shared";
+import {
+  getDistrict,
+  getDistrictInitiative,
+  getDistrictInitiatives,
+  getDistrictPhotos,
+} from "../services/public";
 
+/* Every district page has these three sections, even before anything is uploaded. */
 const SECTIONS = [
   { id: "overview", label: "Overview" },
   { id: "initiatives", label: "Initiatives" },
   { id: "photos", label: "Photos" },
 ];
-
-/* A short, honest note where the data has nothing yet (see src/data/postings.js). */
-function Pending({ children }) {
-  return (
-    <div className="flex items-start gap-4 rounded-[1.5rem] border border-dashed border-line-strong bg-surface/60 p-6 sm:p-8">
-      <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sunk text-mute">
-        <FileClock size={19} aria-hidden="true" />
-      </span>
-      <p className="text-slate">{children}</p>
-    </div>
-  );
-}
 
 function SectionHead({ id, eyebrow, title, aside }) {
   return (
@@ -42,46 +52,45 @@ function SectionHead({ id, eyebrow, title, aside }) {
   );
 }
 
-function Hero({ posting }) {
-  const { landmark } = posting;
+const Count = ({ n, one, many }) =>
+  n > 0 && (
+    <span className="text-sm font-semibold tabular-nums text-mute">
+      {n} {n === 1 ? one : many}
+    </span>
+  );
+
+/* Name, tagline, designation, description; the hero image on the right. */
+function Hero({ district }) {
   return (
     <header className="mx-auto max-w-page px-4 pt-6 sm:px-6 lg:pt-10">
-      {/* Text on the left, the place's landmark on the right (stacked on small screens). */}
+      {/* Text on the left, the hero image on the right (stacked on small screens). */}
       <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:gap-16">
         <div className="min-w-0 animate-rise">
           <div className="flex flex-wrap items-center gap-3">
-            <StatusChip current={posting.current} />
-            <span className="text-xs font-bold uppercase tracking-[0.14em] text-mute">{posting.state}</span>
+            <StatusChip current={district.isCurrent} />
+            <span className="text-xs font-bold uppercase tracking-[0.14em] text-mute">{district.state}</span>
           </div>
           <h1 className="mt-5 text-[3rem] leading-[0.95] tracking-tight sm:text-6xl lg:text-7xl">
-            {posting.place}
+            {district.name}
           </h1>
-          {posting.tagline && (
-            <p lang="hi" className="mt-3 font-serif text-xl font-semibold text-brass-ink">
-              {posting.tagline}
-            </p>
+          {district.tagline && (
+            <p className="mt-3 font-serif text-xl font-semibold text-brass-ink">{district.tagline}</p>
           )}
           <p className="mt-5 flex items-start gap-2.5 text-lg font-semibold leading-snug text-ink">
             <Landmark size={19} aria-hidden="true" className="mt-1 shrink-0 text-brass" />
-            {posting.designation}
+            {district.designation}
           </p>
-          <p className="mt-4 max-w-xl text-lg leading-relaxed text-slate">{posting.summary}</p>
-          {posting.about && (
-            <a
-              href={posting.about.url}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-mute no-underline hover:text-ink"
-            >
-              Source: {posting.about.label} <ArrowUpRight size={12} aria-hidden="true" />
-            </a>
+          {district.description && (
+            <p className="mt-4 line-clamp-4 max-w-xl whitespace-pre-line text-lg leading-relaxed text-slate">
+              {district.description}
+            </p>
           )}
 
           <dl className="mt-8 grid grid-cols-3 divide-x divide-line rounded-2xl border border-line bg-surface">
             {[
-              ["District", posting.district],
-              ["State", posting.state],
-              ["Tenure", posting.current ? "Current" : "Earlier"],
+              ["District", district.name],
+              ["State", district.state],
+              ["Tenure", district.tenure],
             ].map(([term, value]) => (
               <div key={term} className="px-4 py-3.5 sm:px-5">
                 <dt className="text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-mute">{term}</dt>
@@ -93,49 +102,20 @@ function Hero({ posting }) {
 
         <figure className="animate-rise [animation-delay:120ms]">
           <div className="relative">
-            {/* A fine bronze frame, offset behind the photograph only. */}
+            {/* A fine bronze frame, offset behind the image only. */}
             <span
               aria-hidden="true"
               className="absolute -bottom-3 -left-3 hidden h-full w-full rounded-[2.25rem] border border-brass/40 sm:block"
             />
             <div className="relative overflow-hidden rounded-[2rem] shadow-lift ring-1 ring-line">
               <PlaceImage
-                posting={posting}
+                district={district}
                 eager
                 sizes="(min-width: 1024px) 54vw, 100vw"
                 className="aspect-[4/3] w-full lg:aspect-[5/4]"
               />
-              {landmark && (
-                <span className="absolute bottom-4 left-4 inline-flex max-w-[calc(100%-2rem)] items-center gap-2 rounded-full bg-deep/85 px-3.5 py-2 text-sm font-semibold text-on-deep">
-                  <MapPin size={15} aria-hidden="true" className="shrink-0 text-brass" />
-                  <span className="truncate">{landmark.name}</span>
-                </span>
-              )}
             </div>
           </div>
-          {landmark?.credit && (
-            <figcaption className="mt-5 text-xs text-mute sm:mt-6">
-              Photo:{" "}
-              <a
-                href={landmark.credit.url}
-                target="_blank"
-                rel="noreferrer"
-                className="underline-offset-2 hover:underline"
-              >
-                {landmark.credit.author}
-              </a>
-              ,{" "}
-              <a
-                href={landmark.credit.licenseUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="underline-offset-2 hover:underline"
-              >
-                {landmark.credit.license}
-              </a>
-              , via Wikimedia Commons
-            </figcaption>
-          )}
         </figure>
       </div>
     </header>
@@ -175,263 +155,315 @@ function Breadcrumb({ place }) {
   );
 }
 
-function Overview({ posting }) {
-  const [lead, ...rest] = posting.overview;
+/* One overview block: a small label with an icon, then its content. */
+function InfoCard({ icon: Icon, label, tone = "light", className = "", children }) {
+  const deep = tone === "deep";
+  return (
+    <div
+      className={`relative overflow-hidden rounded-[1.5rem] p-6 sm:p-7 ${deep ? "deep-band" : "border border-line bg-surface shadow-card"} ${className}`}
+    >
+      <p
+        className={`flex items-center gap-2.5 text-[0.6875rem] font-bold uppercase tracking-[0.14em] ${deep ? "text-on-deep/60" : "text-mute"}`}
+      >
+        <span
+          className={`flex size-8 items-center justify-center rounded-full ${deep ? "bg-brass text-deep" : "bg-brass-soft text-brass-ink"}`}
+        >
+          <Icon size={15} aria-hidden="true" />
+        </span>
+        {label}
+      </p>
+      <div className="mt-4">{children}</div>
+    </div>
+  );
+}
+
+/*
+ * The posting's own details, laid out as cards. Only the fields the API has
+ * (district name, state, tagline, designation, description, tenure), shown in
+ * different ways; nothing is added to them.
+ */
+function Overview({ overview }) {
+  const current = overview.tenure === "Current";
   return (
     <section id="overview" aria-labelledby="overview-title" className="scroll-mt-24">
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:gap-16">
-        <div>
-          <SectionHead id="overview" eyebrow="Overview" title={`Work in ${posting.place}`} />
-          <div className="mt-8 rounded-[1.5rem] border border-line bg-surface p-5 shadow-card">
-            <p className="text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-mute">Role</p>
-            <p className="mt-1.5 font-serif text-lg font-bold leading-snug text-ink">{posting.designation}</p>
-            <p className="mt-3 flex items-center gap-1.5 text-sm text-slate">
-              <MapPin size={14} aria-hidden="true" className="text-brass" />
-              {posting.place}, {posting.state}
+      <SectionHead id="overview" eyebrow="Overview" title={overview.districtName} />
+      <div className="mt-10 grid gap-5 lg:grid-cols-3">
+        <InfoCard icon={MapPin} label="The district" tone="deep" className="lg:col-span-2">
+          <p className="font-serif text-3xl font-bold leading-tight text-on-deep sm:text-4xl">
+            {overview.districtName}
+          </p>
+          {overview.tagline && (
+            <p className="mt-3 font-serif text-xl font-medium leading-relaxed text-brass">
+              {overview.tagline}
             </p>
-          </div>
-        </div>
-        <div className="max-w-read lg:pt-2">
-          {lead ? (
-            <>
-              <p className="font-serif text-xl font-medium leading-relaxed text-ink sm:text-[1.4rem]">
-                {lead}
-              </p>
-              <div className="mt-6 space-y-5 text-[1.0625rem] leading-[1.8] text-slate">
-                {rest.map((paragraph) => (
-                  <p key={paragraph.slice(0, 32)}>{paragraph}</p>
-                ))}
-              </div>
-            </>
-          ) : (
-            <Pending>
-              Served in {posting.place} as {posting.designation}. The account of the work from this posting is
-              still to be added.
-            </Pending>
           )}
-        </div>
+          <p className="mt-5 text-sm font-semibold uppercase tracking-[0.14em] text-on-deep/60">
+            {overview.state}
+          </p>
+        </InfoCard>
+
+        <InfoCard icon={Landmark} label="Posting">
+          <p className="font-serif text-xl font-bold leading-snug text-ink">{overview.designation}</p>
+          <p className="mt-2 text-sm text-slate">
+            {overview.districtName}, {overview.state}
+          </p>
+        </InfoCard>
+
+        <InfoCard icon={ScrollText} label={`About ${overview.districtName}`} className="lg:col-span-2">
+          <p className="max-w-read whitespace-pre-line text-[1.0625rem] leading-[1.8] text-slate">
+            {overview.description}
+          </p>
+        </InfoCard>
+
+        <InfoCard icon={current ? BadgeCheck : History} label="Tenure">
+          <p className="flex items-center gap-2.5 font-serif text-2xl font-bold text-ink">
+            <span
+              aria-hidden="true"
+              className={`size-2.5 rounded-full ${current ? "bg-success" : "bg-mute"}`}
+            />
+            {overview.tenure}
+          </p>
+          <p className="mt-2 text-sm text-slate">{current ? "The current posting" : "An earlier posting"}</p>
+        </InfoCard>
       </div>
     </section>
   );
 }
 
-function InitiativeCard({ initiative, featured, onOpen }) {
+/* A text-only card: title and tagline. The image and full description open in the pop-up. */
+function InitiativeCard({ initiative, onOpen }) {
   return (
     <button
       type="button"
       onClick={onOpen}
       aria-haspopup="dialog"
-      className={`initiative-card group flex h-full w-full flex-col overflow-hidden rounded-[1.75rem] border border-line bg-surface p-2.5 text-left transition-[transform,box-shadow,border-color] duration-500 ease-calm hover:-translate-y-1 hover:border-line-strong ${featured ? "lg:flex-row" : ""}`}
+      className="initiative-card initiative-text-card group relative flex h-full w-full flex-col overflow-hidden rounded-[1.5rem] border border-line p-6 text-left transition-[transform,box-shadow,border-color] duration-500 ease-calm hover:-translate-y-1 hover:border-brass/50 sm:p-7"
     >
-      <div className={`relative shrink-0 ${featured ? "lg:w-[56%]" : ""}`}>
-        {initiative.image ? (
-          <Img
-            image={initiative.image}
-            alt=""
-            ratio="none"
-            width={featured ? 1200 : 800}
-            sizes={featured ? "(min-width: 1024px) 40vw, 100vw" : "(min-width: 1024px) 26vw, 100vw"}
-            className={`aspect-[16/10] w-full rounded-[1.35rem] ${featured ? "lg:aspect-auto lg:h-full lg:min-h-[19rem]" : ""}`}
-            imgClassName="transition-transform duration-[1200ms] ease-calm group-hover:scale-[1.05]"
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-[2px] origin-left scale-x-0 bg-linear-to-r from-brass to-brass/30 transition-transform duration-700 ease-calm group-hover:scale-x-100"
+      />
+      <h3 className="font-serif text-[1.375rem] font-bold leading-snug text-ink">{initiative.title}</h3>
+      <p className="mt-3 text-[0.9375rem] leading-relaxed text-slate">{initiative.tagline}</p>
+      <span className="mt-auto flex justify-end pt-7">
+        <span className="flex size-10 items-center justify-center rounded-full border border-line-strong text-ink transition-all duration-300 group-hover:border-navy group-hover:bg-navy group-hover:text-on-navy">
+          <ArrowUpRight
+            size={17}
+            aria-hidden="true"
+            className="transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
           />
-        ) : (
-          <div className="deep-band aspect-[16/10] w-full rounded-[1.35rem]" aria-hidden="true" />
-        )}
-        {initiative.category && (
-          <span className="absolute left-3 top-3 rounded-full bg-surface/95 px-3 py-1 text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-brass-ink shadow-sm">
-            {initiative.category}
-          </span>
-        )}
-      </div>
-      <div className={`flex flex-1 flex-col px-3 pb-3 pt-5 ${featured ? "lg:justify-center lg:px-8" : ""}`}>
-        <h3 className={`leading-tight text-ink ${featured ? "text-2xl lg:text-3xl" : "text-xl"}`}>
-          {initiative.title}
-        </h3>
-        <p className={`mt-2 text-slate ${featured ? "lg:text-lg" : "line-clamp-2 text-[0.9375rem]"}`}>
-          {initiative.summary}
-        </p>
-        <span className="mt-auto flex items-center justify-between pt-6 text-sm font-bold text-ink">
-          <span>Read the full story</span>
-          <span className="flex size-9 items-center justify-center rounded-full bg-sunk text-ink transition-all duration-300 group-hover:bg-navy group-hover:text-on-navy">
-            <ArrowUpRight
-              size={16}
-              aria-hidden="true"
-              className="transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-            />
-          </span>
         </span>
-      </div>
+      </span>
     </button>
   );
 }
 
-function Initiatives({ posting, onOpen }) {
-  const list = posting.initiatives;
-  // A wide first card when it makes the last row of a three-column grid come out full.
-  const featured = list.length >= 2 && list.length % 3 === 2;
+function Initiatives({ district, list, onOpen }) {
   return (
     <section id="initiatives" aria-labelledby="initiatives-title" className="scroll-mt-24">
       <SectionHead
         id="initiatives"
         eyebrow="Initiatives"
-        title={`What began in ${posting.place}`}
-        aside={
-          list.length > 0 && (
-            <span className="text-sm font-semibold tabular-nums text-mute">
-              {list.length} {list.length === 1 ? "initiative" : "initiatives"}
-            </span>
-          )
-        }
+        title={`What began in ${district.name}`}
+        aside={<Count n={list.meta?.total || 0} one="initiative" many="initiatives" />}
       />
       <div className="mt-10">
-        {list.length ? (
-          <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {list.map((initiative, i) => (
-              <li key={initiative.slug} className={featured && i === 0 ? "sm:col-span-2" : ""}>
-                <InitiativeCard
-                  initiative={initiative}
-                  featured={featured && i === 0}
-                  onOpen={() => onOpen(initiative)}
-                />
-              </li>
+        {list.loading ? (
+          <div
+            className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+            role="status"
+            aria-label="Loading initiatives"
+          >
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} className="h-48 rounded-[1.5rem]" />
             ))}
-          </ul>
+          </div>
+        ) : list.error ? (
+          <ErrorState error={list.error} onRetry={list.reload} />
+        ) : list.items.length ? (
+          <>
+            <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {list.items.map((initiative) => (
+                <li key={initiative.id}>
+                  <InitiativeCard initiative={initiative} onOpen={() => onOpen(initiative)} />
+                </li>
+              ))}
+            </ul>
+            {list.hasMore && (
+              <div className="mt-8 text-center">
+                <Button variant="secondary" onClick={list.loadMore} disabled={list.more}>
+                  {list.more ? "Loading…" : "Show more"}
+                </Button>
+              </div>
+            )}
+          </>
         ) : (
-          <Pending>The initiatives from the posting in {posting.place} are still to be added.</Pending>
+          <Pending title="Yet to be uploaded" icon={Lightbulb}>
+            Initiatives from {district.name} will appear here.
+          </Pending>
         )}
       </div>
     </section>
   );
 }
 
-function Photos({ posting }) {
-  const [index, setIndex] = useState(-1);
-  const photos = posting.photos;
-  const items = photos.map((p) => ({ image: p.image, caption: p.caption, alt: p.caption }));
-  // Six-column rhythm on large screens: two wide photographs, then three.
-  const span = (i) => (i % 5 < 2 ? "lg:col-span-3" : "lg:col-span-2");
+function Photos({ district, list }) {
   return (
     <section id="photos" aria-labelledby="photos-title" className="scroll-mt-24">
       <SectionHead
         id="photos"
         eyebrow="Photos"
-        title={`From the tenure in ${posting.place}`}
-        aside={
-          photos.length > 0 && (
-            <span className="text-sm font-semibold tabular-nums text-mute">
-              {photos.length} {photos.length === 1 ? "photograph" : "photographs"}
-            </span>
-          )
-        }
+        title={`From the tenure in ${district.name}`}
+        aside={<Count n={list.meta?.total || 0} one="photograph" many="photographs" />}
       />
       <div className="mt-10">
-        {photos.length ? (
-          <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-6">
-            {photos.map((photo, i) => (
-              <li
-                key={photo.image.secure_url}
-                className={`${span(i)} ${photos.length % 2 === 1 && i === 0 ? "col-span-2" : ""}`}
-              >
-                <button
-                  type="button"
-                  onClick={() => setIndex(i)}
-                  aria-label={`Open photograph: ${photo.caption}`}
-                  className="group relative block w-full overflow-hidden rounded-[1.35rem] text-left ring-1 ring-line"
-                >
-                  <Img
-                    image={photo.image}
-                    alt={photo.caption}
-                    ratio={i % 5 < 2 ? "3 / 2" : "4 / 3"}
-                    width={1200}
-                    sizes="(min-width: 1024px) 50vw, 50vw"
-                    imgClassName="transition-transform duration-[1200ms] ease-calm group-hover:scale-[1.05]"
-                  />
-                  <span className="absolute inset-0 bg-linear-to-t from-deep/80 via-deep/10 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
-                  <span className="absolute inset-x-0 bottom-0 hidden translate-y-2 p-4 text-sm font-semibold text-on-deep opacity-0 transition-all duration-500 group-hover:translate-y-0 group-hover:opacity-100 sm:block">
-                    {photo.caption}
-                  </span>
-                  <span className="absolute right-3 top-3 flex size-9 scale-90 items-center justify-center rounded-full bg-surface/95 text-ink opacity-0 shadow-sm transition-all duration-300 group-hover:scale-100 group-hover:opacity-100">
-                    <Expand size={15} aria-hidden="true" />
-                  </span>
-                </button>
-              </li>
+        {list.loading ? (
+          <div
+            className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3"
+            role="status"
+            aria-label="Loading photographs"
+          >
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} className="aspect-[4/3] rounded-[1.35rem]" />
             ))}
-          </ul>
+          </div>
+        ) : list.error ? (
+          <ErrorState error={list.error} onRetry={list.reload} />
         ) : (
-          <Pending>Photographs from the tenure in {posting.place} are still to be added.</Pending>
+          <PhotoGrid
+            photos={list.items}
+            emptyTitle="Photos coming soon"
+            emptyIcon={Camera}
+            emptyText={`Photographs from the tenure in ${district.name} will appear here.`}
+            onMore={list.hasMore ? list.loadMore : undefined}
+            loadingMore={list.more}
+          />
         )}
       </div>
-      <Lightbox items={items} index={index} onClose={() => setIndex(-1)} onIndex={setIndex} />
     </section>
   );
 }
 
-function Neighbour({ posting, direction }) {
-  if (!posting) return <span className="hidden sm:block" />;
-  const newer = direction === "newer";
+function Neighbour({ district, label, align }) {
+  if (!district) return <span className="hidden sm:block" />;
+  const right = align === "right";
   return (
     <Link
-      to={`/postings/${posting.slug}`}
-      className={`group flex flex-col rounded-[1.5rem] border border-line bg-surface p-5 no-underline shadow-card transition-[transform,border-color] duration-300 hover:-translate-y-0.5 hover:border-line-strong sm:p-6 ${newer ? "sm:items-end sm:text-right" : ""}`}
+      to={`/postings/${district.slug}`}
+      className={`group flex flex-col rounded-[1.5rem] border border-line bg-surface p-5 no-underline shadow-card transition-[transform,border-color] duration-300 hover:-translate-y-0.5 hover:border-line-strong sm:p-6 ${right ? "sm:items-end sm:text-right" : ""}`}
     >
       <span className="inline-flex items-center gap-1.5 text-sm text-mute">
-        {!newer && <ArrowLeft size={14} aria-hidden="true" />}
-        {newer ? "Later posting" : "Earlier posting"}
-        {newer && <ArrowRight size={14} aria-hidden="true" />}
+        {!right && <ArrowLeft size={14} aria-hidden="true" />}
+        {label}
+        {right && <ArrowRight size={14} aria-hidden="true" />}
       </span>
       <span className="mt-1 font-serif text-2xl font-bold text-ink group-hover:text-navy">
-        {posting.place}
+        {district.name}
       </span>
-      <span className="text-sm text-slate">{posting.designation}</span>
+      <span className="text-sm text-slate">{district.designation}</span>
     </Link>
   );
 }
 
 /*
- * One posting's page, built entirely from src/data/postings.js.
- * `initiativeSlug` (from /postings/:slug/initiatives/:initiativeSlug) opens that
- * initiative straight away, so older links to initiative pages keep working.
+ * One posting's page (GET /districts/:slug). The address
+ * /postings/:slug/initiatives/:initiativeSlug opens that initiative over the page:
+ * the address is the single source of truth for the pop-up.
  */
-export default function DistrictPage({ posting, initiativeSlug }) {
+function DistrictView({ district, initiativeSlug }) {
   const navigate = useNavigate();
-  const [open, setOpen] = useState(() => posting.initiatives.find((i) => i.slug === initiativeSlug) || null);
-  const { newer, earlier } = neighbours(posting.slug);
+  const location = useLocation();
+  const { slug } = district;
 
-  const close = () => {
-    setOpen(null);
-    if (initiativeSlug) navigate(`/postings/${posting.slug}`, { replace: true });
-  };
+  const initiatives = usePaged((page) => getDistrictInitiatives(slug, { page, limit: 60 }), [slug]);
+  const photos = usePaged((page) => getDistrictPhotos(slug, { page, limit: 24 }), [slug]);
+
+  // The initiative in the address: from the list when it is there, otherwise fetched.
+  const fromList = initiatives.items.find((i) => i.slug === initiativeSlug);
+  const opened = useFetch(
+    () =>
+      !initiativeSlug
+        ? Promise.resolve(null)
+        : fromList
+          ? Promise.resolve(fromList)
+          : getDistrictInitiative(slug, initiativeSlug),
+    [slug, initiativeSlug]
+  );
+
+  // An initiative that does not exist: close it and show the page.
+  useEffect(() => {
+    if (opened.error?.status === 404)
+      navigate(`/postings/${slug}`, { replace: true, preventScrollReset: true });
+  }, [opened.error, navigate, slug]);
+
+  const open = (initiative) =>
+    navigate(`/postings/${slug}/initiatives/${initiative.slug}`, {
+      state: { fromCard: true },
+      preventScrollReset: true,
+    });
+  const close = () =>
+    location.state?.fromCard
+      ? navigate(-1)
+      : navigate(`/postings/${slug}`, { replace: true, preventScrollReset: true });
+
+  const { data: districts } = useDistricts();
+  const list = districts || [];
+  const at = list.findIndex((d) => d.slug === slug);
+  const previous = at > 0 ? list[at - 1] : null;
+  const next = at >= 0 && at < list.length - 1 ? list[at + 1] : null;
 
   return (
     <>
       <Seo
-        title={`${posting.place}: ${posting.designation}`}
-        description={posting.overview[0] || posting.summary}
-        image={posting.landmark?.image}
-        path={`/postings/${posting.slug}`}
+        title={`${district.name}: ${district.designation}`}
+        description={district.tagline || district.description}
+        image={district.heroImage}
+        path={`/postings/${slug}`}
       />
-      <Hero posting={posting} />
+      <Hero district={district} />
 
       <PageNav
-        title={posting.place}
-        lead={<Breadcrumb place={posting.place} />}
+        title={district.name}
+        lead={<Breadcrumb place={district.name} />}
         label="On this page"
         items={SECTIONS}
         className="mt-12 lg:mt-16"
       />
 
       <div className="mx-auto min-h-[calc(100svh-3.75rem)] max-w-page space-y-24 px-4 pb-16 pt-14 sm:px-6 lg:space-y-32 lg:pt-20">
-        <Overview posting={posting} />
-        <Initiatives posting={posting} onOpen={setOpen} />
-        <Photos posting={posting} />
+        <Overview overview={district.overview} />
+        <Initiatives district={district} list={initiatives} onOpen={open} />
+        <Photos district={district} list={photos} />
 
-        <nav aria-label="Other postings" className="grid gap-4 border-t border-line pt-10 sm:grid-cols-2">
-          <Neighbour posting={earlier} direction="earlier" />
-          <Neighbour posting={newer} direction="newer" />
-        </nav>
+        {(previous || next) && (
+          <nav aria-label="Other postings" className="grid gap-4 border-t border-line pt-10 sm:grid-cols-2">
+            <Neighbour district={previous} label="Previous posting" />
+            <Neighbour district={next} label="Next posting" align="right" />
+          </nav>
+        )}
       </div>
 
-      <InitiativeModal key={open?.slug} initiative={open} place={posting.place} onClose={close} />
+      <InitiativeModal
+        key={opened.data?.id}
+        initiative={initiativeSlug ? opened.data : null}
+        place={district.name}
+        onClose={close}
+      />
     </>
   );
+}
+
+export default function DistrictPage() {
+  const { slug, initiativeSlug } = useParams();
+  const { data: district, loading, error, reload } = useFetch(() => getDistrict(slug), [slug]);
+
+  if (loading) return <PageSkeleton />;
+  if (error?.status === 404) return <NotFound />;
+  if (error)
+    return (
+      <div className="mx-auto max-w-page px-4 py-16">
+        <ErrorState error={error} onRetry={reload} />
+      </div>
+    );
+  return <DistrictView key={slug} district={district} initiativeSlug={initiativeSlug} />;
 }

@@ -1,102 +1,102 @@
-import { Link } from "react-router-dom";
-import { PenLine, FileText, MapPinned } from "lucide-react";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowRight, Images, Lightbulb, LoaderCircle, LogOut, MapPinned, PenLine, ShieldCheck, UserRound } from "lucide-react";
 import Button from "../../components/ui/Button";
-import { Card, PageHeader } from "../../components/admin/ui";
-import { ErrorState, PageSkeleton } from "../../components/ui/States";
-import useFetch from "../../lib/useFetch";
-import { dashboard } from "../../services/admin";
-import { relativeDate } from "../../lib/format";
+import Monogram from "../../components/layout/Monogram";
+import { useSession } from "./session";
 
-const label = (post) => post.title || (post.content || "").slice(0, 80) || "Photo update";
+/* Shortcuts to each area. The dashboard makes no requests of its own. */
+const CARDS = [
+  ["/admin/blog", "My Blog", "Write updates and articles, and see their views and reactions.", PenLine],
+  ["/admin/postings", "Postings", "Add districts, set the current posting and edit each district page.", MapPinned],
+  ["/admin/photos", "Photos", "Add photographs to a district's gallery.", Images],
+  ["/admin/initiatives", "Initiatives", "Describe the work done in each district.", Lightbulb],
+  ["/admin/account", "My Account", "Change your password and the website theme.", UserRound],
+];
 
-export default function Dashboard() {
-  const { data, loading, error, reload } = useFetch(dashboard, []);
-  if (loading) return <PageSkeleton />;
-  if (error) return <ErrorState error={error} onRetry={reload} />;
-  const { counts, recentComments, recentDrafts } = data;
+function Welcome() {
+  const { admin, signOut } = useSession();
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
 
-  const stats = [
-    ["Comments waiting", counts.pendingComments, "/admin/comments"],
-    ["Drafts", counts.drafts, "/admin/posts?status=draft"],
-    ["Published posts", counts.published, "/admin/posts?status=published"],
-    ["Postings", counts.postings, "/admin/postings"],
-  ];
+  const logout = async () => {
+    setBusy(true);
+    try {
+      await signOut();
+    } finally {
+      navigate("/admin", { replace: true });
+    }
+  };
 
   return (
+    <section
+      aria-labelledby="welcome-title"
+      className="relative isolate mb-8 overflow-hidden rounded-lg bg-deep p-5 text-on-deep shadow-card sm:p-7"
+    >
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 -z-10"
+        style={{
+          background: "radial-gradient(36rem 20rem at 100% 0%, rgb(182 138 86 / 0.25), transparent 65%)",
+        }}
+      />
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-4">
+          <span className="hidden sm:block">
+            <Monogram size={52} />
+          </span>
+          <div>
+            <p className="text-xs font-semibold tracking-[0.22em] text-brass uppercase">Dashboard</p>
+            <h1
+              id="welcome-title"
+              className="mt-1.5 font-serif text-2xl font-semibold text-on-deep sm:text-3xl"
+            >
+              Welcome, {admin?.name || "Admin"}
+            </h1>
+            <p className="mt-1 flex items-center gap-1.5 text-sm text-on-deep/70">
+              <ShieldCheck size={15} aria-hidden="true" className="text-brass" />
+              Signed in as {admin?.email}
+            </p>
+          </div>
+        </div>
+        <Button variant="outlineLight" onClick={logout} disabled={busy} className="self-start sm:self-auto">
+          {busy ? (
+            <LoaderCircle size={16} aria-hidden="true" className="animate-spin" />
+          ) : (
+            <LogOut size={16} aria-hidden="true" />
+          )}
+          {busy ? "Logging out…" : "Logout"}
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+export default function Dashboard() {
+  return (
     <>
-      <PageHeader title="Dashboard" description="What needs attention, and quick ways to add content." />
-      <div className="flex flex-wrap gap-2">
-        <Button to="/admin/posts/new?type=update">
-          <PenLine size={16} aria-hidden="true" /> New update
-        </Button>
-        <Button to="/admin/posts/new?type=article" variant="secondary">
-          <FileText size={16} aria-hidden="true" /> New article
-        </Button>
-        <Button to="/admin/postings" variant="secondary">
-          <MapPinned size={16} aria-hidden="true" /> Add to a posting
-        </Button>
-      </div>
-
-      <dl className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-        {stats.map(([name, value, to]) => (
-          <Link
-            key={name}
-            to={to}
-            className="rounded-lg border border-line bg-surface p-4 no-underline hover:border-line-strong"
-          >
-            <dd className="font-serif text-3xl font-semibold tabular-nums text-navy">{value}</dd>
-            <dt className="mt-1 text-sm text-slate">{name}</dt>
-          </Link>
-        ))}
-      </dl>
-
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Card
-          title="Comments waiting for approval"
-          actions={
-            <Link to="/admin/comments" className="text-sm font-semibold text-navy">
-              Open
+      <Welcome />
+      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {CARDS.map(([to, title, text, Icon]) => (
+          <li key={to}>
+            <Link
+              to={to}
+              className="group flex h-full items-start gap-4 rounded-lg border border-line bg-surface p-5 no-underline transition-colors hover:border-navy"
+            >
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-md bg-navy-soft text-navy">
+                <Icon size={20} aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-2 font-serif text-lg font-semibold text-ink">
+                  {title}
+                  <ArrowRight size={16} aria-hidden="true" className="text-mute transition-transform group-hover:translate-x-0.5" />
+                </span>
+                <span className="mt-1 block text-sm text-slate">{text}</span>
+              </span>
             </Link>
-          }
-        >
-          {recentComments.length ? (
-            <ul className="divide-y divide-line">
-              {recentComments.map((c) => (
-                <li key={c._id} className="py-3 text-sm">
-                  <p>
-                    <span className="font-semibold">{c.name}</span>{" "}
-                    <span className="text-mute">
-                      on {c.blog ? label(c.blog) : "a deleted post"} · {relativeDate(c.createdAt)}
-                    </span>
-                  </p>
-                  <p className="mt-1 line-clamp-2 text-slate">{c.content}</p>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-slate">Nothing waiting. New comments appear here first.</p>
-          )}
-        </Card>
-        <Card title="Recent drafts">
-          {recentDrafts.length ? (
-            <ul className="divide-y divide-line">
-              {recentDrafts.map((d) => (
-                <li key={d._id}>
-                  <Link
-                    to={`/admin/posts/${d._id}`}
-                    className="flex min-h-11 items-center justify-between gap-3 py-2 text-sm no-underline hover:text-navy"
-                  >
-                    <span className="truncate">{label(d)}</span>
-                    <span className="shrink-0 text-mute">{relativeDate(d.updatedAt)}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-slate">No drafts. Save a post as a draft to finish it later.</p>
-          )}
-        </Card>
-      </div>
+          </li>
+        ))}
+      </ul>
     </>
   );
 }

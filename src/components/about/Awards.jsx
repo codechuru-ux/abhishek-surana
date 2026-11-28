@@ -4,9 +4,9 @@ import { AWARDS } from "../../data/journey";
 
 const ICONS = [Trophy, Medal, Award];
 
-/* Honours: the admin's list when there is one, otherwise the published ones. */
-export default function Awards({ awards }) {
-  const list = awards?.length ? awards : AWARDS;
+/* Honours, as published (sources: docs/ABOUT_SOURCES.md). */
+export default function Awards() {
+  const list = AWARDS;
   return (
     <section
       id="recognition"

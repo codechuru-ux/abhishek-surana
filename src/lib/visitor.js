@@ -10,7 +10,7 @@ let sessionId;
 /* Anonymous id so a visitor's reaction can be shown and changed. */
 export function visitorId() {
   try {
-    let id = localStorage.getItem(KEY) || localStorage.getItem("dm_churu_visitor_id");
+    let id = localStorage.getItem(KEY);
     if (!id) {
       id = createId();
       localStorage.setItem(KEY, id);

@@ -206,7 +206,8 @@ export default function PageNav({
   const choose = (id) => {
     onSelect(id);
     // Show the new results from their start rather than mid-way down the old list.
-    if (stuck) toBar();
+    // Read the bar's position now: the observer's `stuck` can lag a frame behind scrolling.
+    if (anchor.current && anchor.current.getBoundingClientRect().top < 0) toBar();
   };
 
   const backToBar = () => {

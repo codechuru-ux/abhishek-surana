@@ -1,11 +1,9 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, Quote } from "lucide-react";
 import Reveal from "../ui/Reveal";
-import { useSite } from "../layout/SiteContext";
 import { ICONS } from "../about/icons";
-import { imageUrl } from "../../lib/media";
-import { standingPhoto } from "../../lib/profile";
-import { CHAPTERS, INTRO, STATEMENT } from "../../data/journey";
+import { PHOTO, PROFILE } from "../../lib/siteProfile";
+import { CHAPTERS, STATEMENT } from "../../data/journey";
 
 /* Four turning points, taken as they are from the About page's journey. */
 const PICKS = ["Roots", "Education", "The world", "Fourth attempt · 2017"];
@@ -13,11 +11,11 @@ const STEPS = PICKS.map((label) => CHAPTERS.find((c) => c.label === label)).filt
 
 /* A short introduction on Home, leading to the full About page. */
 export default function AboutPreview() {
-  const site = useSite();
-  const s = site?.settings || {};
+  const s = PROFILE;
 
   return (
     <section
+      id="home-about"
       aria-labelledby="about-preview-title"
       className="mx-auto mt-24 grid max-w-page items-center gap-12 px-4 sm:px-6 md:mt-32 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-20"
     >
@@ -33,12 +31,12 @@ export default function AboutPreview() {
         <Reveal from="wipe">
           <div className="relative overflow-hidden rounded-[2rem] bg-sunk shadow-lift">
             <img
-              src={imageUrl(standingPhoto(s), 900)}
-              alt={s.officerName || "Abhishek Surana"}
+              src={PHOTO}
+              alt={s.officerName}
               loading="lazy"
               width={640}
               height={800}
-              className="aspect-[4/5] w-full object-cover object-top"
+              className="aspect-[4/5] w-full object-cover object-[50%_28%]"
             />
             <span
               aria-hidden="true"
@@ -60,7 +58,7 @@ export default function AboutPreview() {
           <h2 id="about-preview-title" className="mt-3 text-4xl leading-[1.05] sm:text-5xl">
             The person behind the office
           </h2>
-          <p className="mt-5 max-w-xl text-lg leading-relaxed text-slate">{s.shortBio || INTRO}</p>
+          <p className="mt-5 max-w-xl text-lg leading-relaxed text-slate">{s.shortBio}</p>
         </Reveal>
 
         <ol className="mt-9 grid gap-3 sm:grid-cols-2">

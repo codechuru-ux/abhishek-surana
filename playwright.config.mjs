@@ -1,24 +1,36 @@
 import { defineConfig } from "@playwright/test";
-import { API_PORT, WEB_PORT, BACKEND_DIR, backendEnv } from "./e2e/env.mjs";
+import { API_PORT, WEB_PORT } from "./e2e/env.mjs";
 
+/* Needs E2E_BACKEND_DIR (the backend's folder); see e2e/backend.mjs. */
 export default defineConfig({
   testDir: "./e2e",
-  globalSetup: "./e2e/global-setup.mjs",
   workers: 1,
   timeout: 60000,
   reporter: [["list"]],
-  use: { baseURL: `http://localhost:${WEB_PORT}`, trace: "retain-on-failure" },
+  use: {
+    baseURL: `http://localhost:${WEB_PORT}`,
+    trace: "retain-on-failure",
+    // Optional: an already installed Chrome/Chromium instead of Playwright's download.
+    launchOptions: process.env.E2E_CHROME ? { executablePath: process.env.E2E_CHROME } : {},
+  },
   webServer: [
     {
-      command: "node src/server.js",
-      cwd: BACKEND_DIR,
-      env: backendEnv,
+      command: "node e2e/backend.mjs",
       url: `http://localhost:${API_PORT}/api/health`,
+      timeout: 120000,
       reuseExistingServer: false,
     },
     {
-      command: `npx vite --port ${WEB_PORT} --strictPort`,
-      env: { VITE_API_URL: `http://localhost:${API_PORT}/api`, VITE_SITE_URL: `http://localhost:${WEB_PORT}` },
+      // A production build, served locally. E2E_DEV=1 uses the development server
+      // instead (React StrictMode's double effects), as `npm run dev` does.
+      command: process.env.E2E_DEV
+        ? `npx vite --port ${WEB_PORT} --strictPort`
+        : `npx vite build --outDir e2e/.dist --emptyOutDir && npx vite preview --outDir e2e/.dist --port ${WEB_PORT} --strictPort`,
+      timeout: 120000,
+      env: {
+        VITE_API_URL_OVERRIDE: `http://localhost:${API_PORT}/api`,
+        VITE_SITE_URL: `http://localhost:${WEB_PORT}`,
+      },
       url: `http://localhost:${WEB_PORT}`,
       reuseExistingServer: false,
     },

@@ -1,14 +1,22 @@
-const KEY = "adminToken";
+/*
+ * The admin session itself is an HttpOnly cookie that scripts cannot read.
+ * Only the CSRF token lives here, in memory: it is sent with requests that
+ * change data and is fetched again from /admin/me after a page reload.
+ * Nothing about the session is kept in localStorage.
+ */
+let csrfToken = null;
 
-const safe = (fn, fallback = null) => {
-  try {
-    return fn();
-  } catch {
-    return fallback;
-  }
+export const getCsrfToken = () => csrfToken;
+export const setCsrfToken = (token) => {
+  csrfToken = token || null;
 };
 
-export const getToken = () => safe(() => localStorage.getItem(KEY));
-export const setToken = (token) => safe(() => localStorage.setItem(KEY, token));
-export const clearToken = () => safe(() => localStorage.removeItem(KEY));
-export const isAdmin = () => Boolean(getToken());
+/* Fired when the server says the session has ended (expired, or signed out elsewhere). */
+export const SESSION_ENDED = "admin:session-ended";
+
+// Earlier versions stored a bearer token here; remove any copy left in the browser.
+try {
+  localStorage.removeItem("adminToken");
+} catch {
+  /* storage unavailable */
+}

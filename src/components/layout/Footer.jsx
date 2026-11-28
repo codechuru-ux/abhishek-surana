@@ -2,10 +2,10 @@ import { Link } from "react-router-dom";
 import { ArrowRight, ArrowUp, ArrowUpRight, MapPin } from "lucide-react";
 import Monogram from "./Monogram";
 import SocialIcons, { socialItems } from "./SocialIcons";
-import { useSite } from "./SiteContext";
 import { NAV } from "./Header";
 import Reveal from "../ui/Reveal";
-import { POSTINGS } from "../../data/postings";
+import { PROFILE } from "../../lib/siteProfile";
+import { useDistricts } from "../../lib/shared";
 
 function Heading({ children }) {
   return (
@@ -29,16 +29,16 @@ const Underline = () => (
 
 /*
  * Full-width midnight footer: brand, Quick links (the main menu), Postings (the
- * shared posting data) and Social (only the profiles set in Site settings), then
+ * postings from GET /districts) and Social (only verified profiles, lib/siteProfile.js), then
  * the copyright line.
  */
 export default function Footer() {
-  const site = useSite();
-  const settings = site?.settings || {};
+  const settings = PROFILE;
   const official = settings.officialServicesLink;
-  const name = settings.officerName || "Abhishek Surana";
-  const display = settings.displayName || `${name}, IAS`;
+  const name = settings.officerName;
+  const display = settings.displayName;
   const hasSocial = socialItems(settings.socialLinks).length > 0;
+  const { data: districts } = useDistricts();
   const toTop = () => {
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
@@ -92,8 +92,8 @@ export default function Footer() {
           <Reveal as="nav" aria-label="Postings" delay={200}>
             <Heading>Postings</Heading>
             <ul className="mt-5 space-y-1">
-              {POSTINGS.map((posting) => (
-                <li key={posting.slug}>
+              {(districts || []).map((posting) => (
+                <li key={posting.id}>
                   <Link to={`/postings/${posting.slug}`} className={linkClass}>
                     <MapPin
                       size={14}
@@ -101,10 +101,10 @@ export default function Footer() {
                       className="shrink-0 text-brass/60 transition-colors group-hover:text-brass"
                     />
                     <span className="relative">
-                      {posting.place}
+                      {posting.name}
                       <Underline />
                     </span>
-                    {posting.current && (
+                    {posting.isCurrent && (
                       <span className="rounded-full bg-brass/15 px-2 py-0.5 text-[0.625rem] font-bold uppercase tracking-[0.12em] text-brass">
                         Now
                       </span>
@@ -113,6 +113,9 @@ export default function Footer() {
                 </li>
               ))}
             </ul>
+            {districts && !districts.length && (
+              <p className="mt-5 text-sm text-on-deep/60">Postings will appear here soon.</p>
+            )}
           </Reveal>
 
           <Reveal delay={300}>

@@ -1,15 +1,11 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, ArrowUpRight, PenLine } from "lucide-react";
+import { ArrowRight, ArrowUpRight, House, PenLine } from "lucide-react";
+import PageNav from "../components/layout/PageNav";
 import Seo, { SITE_URL } from "../components/ui/Seo";
-import Button from "../components/ui/Button";
-import { EmptyState, ErrorState, Skeleton } from "../components/ui/States";
-import FeedItem from "../components/feed/FeedItem";
-import { FILTERS } from "../components/feed/FeedFilters";
+import { ErrorState, Skeleton } from "../components/ui/States";
 import Hero from "../components/home/Hero";
 import Marquee from "../components/home/Marquee";
 import SectionHead from "../components/home/SectionHead";
-import WritingsShowcase from "../components/home/WritingsShowcase";
 import GalleryShowcase from "../components/home/GalleryShowcase";
 import AboutPreview from "../components/home/AboutPreview";
 import JourneyPreview from "../components/home/JourneyPreview";
@@ -17,92 +13,70 @@ import InitiativesPreview from "../components/home/InitiativesPreview";
 import ConnectSection from "../components/home/ConnectSection";
 import PlaceImage from "../components/postings/PlaceImage";
 import Reveal from "../components/ui/Reveal";
-import { POSTINGS } from "../data/postings";
-import { useSite } from "../components/layout/SiteContext";
-import useFeed from "../lib/useFeed";
-import { facePhoto } from "../lib/profile";
-import { imageUrl } from "../lib/media";
+import useFetch from "../lib/useFetch";
+import { useCurrentDistrict } from "../lib/shared";
+import { PHOTO, PROFILE } from "../lib/siteProfile";
+import { hasDevanagari } from "../lib/format";
+import { getLatestInitiatives, getLatestPosts, getPhotos } from "../services/public";
 
-/* X-style tabs that filter the timeline. */
-function Tabs({ value, onChange }) {
+/* One slot of the live feed: the newest post of a type, or a calm empty state. */
+/* One slot of the live feed: the newest post of a type as a small preview (title and
+   the start of its description), or a calm empty state. */
+function Slot({ label, post, empty }) {
+  const head = (
+    <span className="flex items-center gap-2 text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-mute">
+      <span aria-hidden="true" className="size-1.5 rounded-full bg-brass" />
+      {label}
+    </span>
+  );
+  if (!post)
+    return (
+      <div className="rounded-[1.25rem] border border-dashed border-line-strong p-5">
+        {head}
+        <p className="mt-3 text-sm text-slate">{empty}</p>
+      </div>
+    );
   return (
-    <div
-      role="group"
-      aria-label="Filter the feed"
-      className="sticky top-0 z-10 grid grid-cols-3 border-b border-line bg-surface/90 backdrop-blur-lg"
+    <Link
+      to={`/writings/${post.slug}`}
+      aria-label={post.title}
+      className="group flex min-w-0 flex-col rounded-[1.25rem] border border-line bg-surface p-5 no-underline shadow-card transition-[transform,border-color] duration-300 hover:-translate-y-0.5 hover:border-line-strong"
     >
-      {FILTERS.map(([key, text]) => (
-        <button
-          key={key}
-          type="button"
-          aria-pressed={value === key}
-          onClick={() => onChange(key)}
-          className={`relative min-h-13 text-sm font-bold transition-colors hover:bg-sunk ${value === key ? "text-ink" : "text-mute"}`}
-        >
-          {text}
-          {value === key && (
-            <span
-              aria-hidden="true"
-              className="absolute inset-x-0 bottom-0 mx-auto h-1 w-12 animate-rise rounded-full bg-navy"
-            />
-          )}
-        </button>
-      ))}
-    </div>
+      {head}
+      <span
+        className={`mt-3 line-clamp-2 break-words font-serif text-lg font-bold leading-snug text-ink group-hover:text-navy ${hasDevanagari(post.title) ? "is-hindi" : ""}`}
+      >
+        {post.title}
+      </span>
+      <span className="mt-2 line-clamp-3 break-words text-[0.9375rem] leading-relaxed text-slate">
+        {post.description}
+      </span>
+    </Link>
   );
 }
 
-function Feed() {
-  const [type, setType] = useState("all");
-  const { pinned, items, cursor, loading, error, more, loadMore } = useFeed(type);
-  const posts = pinned ? [pinned, ...items] : items;
-
+/* Exactly the newest update and the newest article (GET /posts/latest), each on its own. */
+function LiveFeed() {
+  const latest = useFetch(getLatestPosts, []);
+  if (latest.loading)
+    return (
+      <div className="grid gap-4 sm:grid-cols-2" role="status" aria-label="Loading the latest posts">
+        <Skeleton className="h-36 rounded-[1.25rem]" />
+        <Skeleton className="h-36 rounded-[1.25rem]" />
+      </div>
+    );
+  if (latest.error) return <ErrorState error={latest.error} onRetry={latest.reload} />;
   return (
-    <section aria-label="Posts">
-      <Tabs value={type} onChange={setType} />
-
-      {loading ? (
-        <div className="space-y-6 p-5" role="status" aria-label="Loading posts">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="flex gap-3">
-              <Skeleton className="size-11 rounded-full" />
-              <div className="flex-1 space-y-2">
-                <Skeleton className="h-4 w-1/3" />
-                <Skeleton className="h-16" />
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : error && !posts.length ? (
-        <div className="p-5">
-          <ErrorState error={error} />
-        </div>
-      ) : posts.length ? (
-        <>
-          {posts.map((post) => (
-            <FeedItem key={post._id} post={post} />
-          ))}
-          {cursor && (
-            <div className="p-5 text-center">
-              <Button variant="secondary" onClick={loadMore} disabled={more}>
-                {more ? "Loading…" : "Load more"}
-              </Button>
-            </div>
-          )}
-        </>
-      ) : (
-        <div className="p-5">
-          <EmptyState title="Nothing here yet">New posts will appear here.</EmptyState>
-        </div>
-      )}
+    <section aria-label="Latest posts" className="grid gap-4 sm:grid-cols-2">
+      <Slot label="Latest update" post={latest.data?.update} empty="No updates yet." />
+      <Slot label="Latest article" post={latest.data?.article} empty="No articles yet." />
     </section>
   );
 }
 
-const CURRENT = POSTINGS.find((p) => p.current);
-
-/* The current posting, from the shared posting data. */
+/* The current posting (GET /districts/current); nothing when none is current. */
 function CurrentPosting() {
+  const { data: CURRENT } = useCurrentDistrict();
   if (!CURRENT) return null;
   return (
     <Link
@@ -111,9 +85,9 @@ function CurrentPosting() {
     >
       <span className="relative block">
         <PlaceImage
-          posting={CURRENT}
+          district={CURRENT}
           sizes="20rem"
-          className="aspect-[16/10] w-full rounded-[1.35rem]"
+          className="aspect-[16/10] w-full rounded-[1.35rem] lg:aspect-[2/1]"
           imgClassName="transition-transform duration-[1200ms] ease-calm group-hover:scale-[1.05]"
         />
         <span className="absolute left-3 top-3 rounded-full bg-brass px-2.5 py-1 text-[0.625rem] font-bold uppercase tracking-[0.14em] text-deep">
@@ -121,7 +95,7 @@ function CurrentPosting() {
         </span>
       </span>
       <span className="block px-3 pb-3 pt-4">
-        <span className="block font-serif text-2xl font-bold text-ink">{CURRENT.place}</span>
+        <span className="block font-serif text-2xl font-bold text-ink">{CURRENT.name}</span>
         <span className="mt-1 block text-sm text-slate">{CURRENT.designation}</span>
         <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-ink">
           Explore the posting
@@ -159,57 +133,76 @@ function BlogsCard() {
 }
 
 export default function Home() {
-  const site = useSite();
-  const s = site?.settings;
+  const s = PROFILE;
+  const { data: current } = useCurrentDistrict();
+  // One newest initiative per district, and the newest photographs.
+  const { data: latest } = useFetch(getLatestInitiatives, []);
+  const { data: photos } = useFetch(() => getPhotos({ limit: 8 }), []);
+  const initiatives = latest || [];
+  const gallery = photos?.items || [];
+
+  /* Home's sections, as the page bar lists them; only those that have content. */
+  const sections = [
+    { id: "home-intro", label: "Home" },
+    { id: "home-about", label: "About" },
+    { id: "home-postings", label: "Postings" },
+    initiatives.length > 0 && { id: "home-initiatives", label: "Initiatives" },
+    { id: "home-live-feed", label: "Live Feed" },
+    gallery.length > 0 && { id: "home-gallery", label: "Gallery" },
+    { id: "home-connect", label: "Connect" },
+  ].filter(Boolean);
 
   return (
     <div>
       <Seo
         path="/"
-        jsonLd={
-          s && {
-            "@context": "https://schema.org",
-            "@type": "Person",
-            name: s.officerName,
-            jobTitle: s.designation || undefined,
-            image: new URL(imageUrl(facePhoto(s), 800), SITE_URL || window.location.origin).href,
-            url: SITE_URL || undefined,
-            sameAs: Object.values(s.socialLinks || {}).filter(Boolean),
-          }
-        }
+        jsonLd={{
+          "@context": "https://schema.org",
+          "@type": "Person",
+          name: s.officerName,
+          jobTitle: current?.designation || undefined,
+          image: new URL(PHOTO, SITE_URL || window.location.origin).href,
+          url: SITE_URL || undefined,
+          sameAs: Object.values(s.socialLinks || {}).filter(Boolean),
+        }}
       />
       <Hero />
+      {/* Home's own bar, right after the hero: it takes over the top of the screen as
+          the page scrolls on, and stops before the footer, as on every page. */}
+      <PageNav title="Home" icon={House} label="On this page" items={sections} />
       <Marquee />
 
       <AboutPreview />
       <JourneyPreview />
-      <InitiativesPreview />
+      <InitiativesPreview initiatives={initiatives} />
 
-      <section aria-labelledby="latest-title" className="mx-auto mt-24 max-w-page px-4 sm:px-6 md:mt-32">
+      <section
+        id="home-live-feed"
+        aria-labelledby="latest-title"
+        className="mx-auto mt-24 max-w-page px-4 sm:px-6 md:mt-32"
+      >
         <SectionHead
           id="latest-title"
           label="Live feed"
-          title="Latest updates"
+          title="Latest update and article"
           to="/writings"
           cta="All blogs"
         />
         <p className="mt-4 max-w-2xl text-lg text-slate">
-          Short updates and longer articles, newest first. Filter by kind, or open any post to read it in
-          full.
+          The newest update and the newest article. Open either to read it in full.
         </p>
         <div className="mt-10 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <Reveal className="min-w-0 overflow-clip rounded-[1.75rem] border border-line bg-surface shadow-card">
-            <Feed />
+          <Reveal className="min-w-0">
+            <LiveFeed />
           </Reveal>
-          <aside aria-label="Current posting and blogs" className="space-y-5 lg:sticky lg:top-6">
+          <aside aria-label="Current posting and blogs" className="space-y-5 lg:sticky lg:top-24">
             <CurrentPosting />
             <BlogsCard />
           </aside>
         </div>
       </section>
 
-      <WritingsShowcase />
-      <GalleryShowcase />
+      <GalleryShowcase photos={gallery} sectionId="home-gallery" />
       <ConnectSection />
     </div>
   );

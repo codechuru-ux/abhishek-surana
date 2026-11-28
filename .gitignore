@@ -33,3 +33,6 @@ dist-ssr
 /playwright-report
 /e2e/.auth
 /screenshots
+
+# End-to-end build and results
+e2e/.dist

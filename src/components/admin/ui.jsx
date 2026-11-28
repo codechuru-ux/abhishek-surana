@@ -1,12 +1,12 @@
 import { createContext, useCallback, useContext, useId, useRef, useState } from "react";
-import { ChevronUp, ChevronDown, Trash2, X, CheckCircle2, AlertCircle } from "lucide-react";
+import { X, CheckCircle2, AlertCircle } from "lucide-react";
 import Button from "../ui/Button";
 
 export const inputClass =
   "w-full rounded-md border border-line-strong bg-surface px-3 py-2.5 text-base text-ink placeholder:text-mute focus:border-navy disabled:bg-sunk";
 
 /* Label + control + plain-language hint + inline error. */
-export function Field({ label, hint, error, children, required, className = "" }) {
+export function Field({ label, hint, error, children, required, className = "", count }) {
   const id = useId();
   const control =
     typeof children === "function"
@@ -18,27 +18,42 @@ export function Field({ label, hint, error, children, required, className = "" }
       : children;
   return (
     <div className={className}>
-      <div className="flex gap-1 text-sm font-semibold text-ink">
+      <div className="flex items-baseline gap-1 text-sm font-semibold text-ink">
         <label htmlFor={id}>{label}</label>
-        {required && (
+        {required ? (
           <span className="text-danger" aria-hidden="true">
             *
           </span>
+        ) : (
+          <span className="ml-1 text-xs font-medium text-mute">Optional</span>
         )}
       </div>
       <div className="mt-1.5">{control}</div>
-      {(error || hint) && (
-        <p id={`${id}-help`} className={`mt-1.5 text-sm ${error ? "text-danger" : "text-mute"}`}>
-          {error || hint}
-        </p>
+      {(error || hint || count) && (
+        <div className="mt-1.5 flex items-start justify-between gap-3 text-sm">
+          <p id={`${id}-help`} className={error ? "text-danger" : "text-mute"}>
+            {error || hint}
+          </p>
+          {count && <span className="shrink-0 tabular-nums text-mute">{count}</span>}
+        </div>
       )}
     </div>
   );
 }
 
+/* "120 / 200" under a field with a maximum length. */
+const counter = (value, max) => (max ? `${(value || "").length} / ${max}` : null);
+
 export function TextInput({ label, hint, error, required, value, onChange, className, ...props }) {
   return (
-    <Field label={label} hint={hint} error={error} required={required} className={className}>
+    <Field
+      label={label}
+      hint={hint}
+      error={error}
+      required={required}
+      className={className}
+      count={counter(value, props.maxLength)}
+    >
       {(a11y) => (
         <input
           {...a11y}
@@ -55,7 +70,14 @@ export function TextInput({ label, hint, error, required, value, onChange, class
 
 export function TextArea({ label, hint, error, required, value, onChange, rows = 4, className, ...props }) {
   return (
-    <Field label={label} hint={hint} error={error} required={required} className={className}>
+    <Field
+      label={label}
+      hint={hint}
+      error={error}
+      required={required}
+      className={className}
+      count={counter(value, props.maxLength)}
+    >
       {(a11y) => (
         <textarea
           {...a11y}
@@ -66,27 +88,6 @@ export function TextArea({ label, hint, error, required, value, onChange, rows =
           onChange={(e) => onChange(e.target.value)}
           className={inputClass}
         />
-      )}
-    </Field>
-  );
-}
-
-export function Select({ label, hint, error, value, onChange, options, className }) {
-  return (
-    <Field label={label} hint={hint} error={error} className={className}>
-      {(a11y) => (
-        <select
-          {...a11y}
-          value={value ?? ""}
-          onChange={(e) => onChange(e.target.value)}
-          className={inputClass}
-        >
-          {options.map(([v, text]) => (
-            <option key={v} value={v}>
-              {text}
-            </option>
-          ))}
-        </select>
       )}
     </Field>
   );
@@ -147,12 +148,9 @@ export function PageHeader({ title, description, actions, back }) {
 }
 
 const BADGES = {
-  published: "bg-success-soft text-success",
-  draft: "bg-sunk text-slate",
-  pending: "bg-brass-soft text-brass-ink",
-  approved: "bg-success-soft text-success",
-  rejected: "bg-danger-soft text-danger",
+  current: "bg-brass-soft text-brass-ink",
   info: "bg-navy-soft text-navy",
+  muted: "bg-sunk text-slate",
 };
 
 export function Badge({ tone = "info", children }) {
@@ -164,48 +162,6 @@ export function Badge({ tone = "info", children }) {
     </span>
   );
 }
-
-export function MoveButtons({ index, count, onMove, onRemove, label = "item" }) {
-  return (
-    <div className="flex shrink-0 items-center gap-1">
-      <button
-        type="button"
-        disabled={index === 0}
-        onClick={() => onMove(index, index - 1)}
-        aria-label={`Move ${label} up`}
-        className="flex size-10 items-center justify-center rounded-md text-slate hover:bg-sunk disabled:opacity-30"
-      >
-        <ChevronUp size={18} />
-      </button>
-      <button
-        type="button"
-        disabled={index === count - 1}
-        onClick={() => onMove(index, index + 1)}
-        aria-label={`Move ${label} down`}
-        className="flex size-10 items-center justify-center rounded-md text-slate hover:bg-sunk disabled:opacity-30"
-      >
-        <ChevronDown size={18} />
-      </button>
-      {onRemove && (
-        <button
-          type="button"
-          onClick={() => onRemove(index)}
-          aria-label={`Remove ${label}`}
-          className="flex size-10 items-center justify-center rounded-md text-danger hover:bg-danger-soft"
-        >
-          <Trash2 size={17} />
-        </button>
-      )}
-    </div>
-  );
-}
-
-export const move = (list, from, to) => {
-  const next = [...list];
-  const [item] = next.splice(from, 1);
-  next.splice(to, 0, item);
-  return next;
-};
 
 /* Errors from the API come back as [{ field, message }]. */
 export const fieldError = (errors, field) => errors?.find((e) => e.field === field)?.message;

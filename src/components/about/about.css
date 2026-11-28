@@ -548,91 +548,6 @@
   }
 }
 
-/* ---------- Hero: an editorial opening, light where the Home hero is midnight ---------- */
-.about-intro-dots {
-  position: absolute;
-  inset: 0 0 auto auto;
-  z-index: -1;
-  width: min(42rem, 70vw);
-  height: 30rem;
-  background: radial-gradient(rgb(182 138 86 / 0.28) 1.4px, transparent 1.4px) 0 0 / 18px 18px;
-  mask-image: radial-gradient(ellipse at 70% 30%, #000 10%, transparent 65%);
-  pointer-events: none;
-}
-/* A sand panel behind the photograph, offset to give the composition depth. */
-.about-intro-panel {
-  position: absolute;
-  inset: 12% -9% -7% 22%;
-  z-index: -1;
-  border-radius: 2.75rem;
-  background:
-    radial-gradient(18rem 14rem at 80% 10%, rgb(113 138 154 / 0.18), transparent 70%), var(--color-sand);
-}
-:root[data-theme="dark"] .about-intro-panel {
-  background:
-    radial-gradient(18rem 14rem at 80% 10%, rgb(113 138 154 / 0.14), transparent 70%), var(--color-sunk);
-}
-.about-intro-frame {
-  position: relative;
-  aspect-ratio: 4 / 5;
-  transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg))
-    translate3d(0, calc(var(--scroll, 0) * -0.06px), 0);
-  transition: transform 0.4s var(--ease-calm);
-}
-.about-intro-outline {
-  position: absolute;
-  inset: 0;
-  border: 1px solid rgb(182 138 86 / 0.6);
-  border-radius: 2.25rem;
-  translate: -1rem -1rem;
-  animation: fade-in 1s 1s var(--ease-calm) both;
-}
-.about-intro-photo {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: 2.25rem;
-  background: var(--color-sunk);
-  box-shadow:
-    0 40px 80px -40px rgb(23 43 58 / 0.55),
-    0 0 0 1px rgb(23 43 58 / 0.06);
-  animation: about-photo-in 1.4s 0.15s var(--ease-calm) both;
-}
-.about-intro-photo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 26%;
-  animation: photo-settle 1.8s 0.15s var(--ease-calm) both;
-}
-.about-intro-photo::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to top, rgb(23 43 58 / 0.35), transparent 40%);
-}
-.about-badge-top {
-  left: -1.5rem;
-  top: 12%;
-}
-.about-badge-side {
-  right: -1.75rem;
-  top: 46%;
-  animation-delay: 1.35s, 0.8s;
-}
-.about-badge-low {
-  left: 8%;
-  bottom: -1.1rem;
-  animation-delay: 1.5s, 1.6s;
-}
-@media (max-width: 639px) {
-  .about-badge-top {
-    left: -0.6rem;
-  }
-  .about-badge-side {
-    right: -0.6rem;
-  }
-}
 @keyframes about-photo-in {
   from {
     clip-path: inset(100% 0 0 0 round 2.25rem);
@@ -899,6 +814,169 @@
   }
 }
 
+/* ---------- Hero: a personal portrait on a midnight stage ---------- */
+.about-stage-glow {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(28rem 28rem at 24% 46%, rgb(182 138 86 / 0.17), transparent 65%),
+    radial-gradient(30rem 22rem at 90% 0%, rgb(113 138 154 / 0.14), transparent 65%);
+}
+.about-medal {
+  aspect-ratio: 1;
+  transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg))
+    translate3d(0, calc(var(--scroll, 0) * -0.05px), 0);
+  transition: transform 0.4s var(--ease-calm);
+}
+.about-medal-rings {
+  position: absolute;
+  inset: -6%;
+  width: 112%;
+  height: 112%;
+  overflow: visible;
+}
+.about-medal-ring {
+  fill: none;
+  stroke: rgb(247 244 238 / 0.14);
+  stroke-width: 1;
+}
+.about-medal-ring-dashed {
+  stroke: rgb(182 138 86 / 0.45);
+  stroke-dasharray: 2 9;
+  transform-origin: 200px 200px;
+  animation: spin 90s linear infinite;
+}
+/* A bronze arc that draws itself around a third of the ring. */
+.about-medal-arc {
+  fill: none;
+  stroke: var(--color-brass);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 0.32 1;
+  transform: rotate(-90deg);
+  transform-origin: 200px 200px;
+  animation: about-arc-draw 1.8s 0.5s var(--ease-calm) both;
+}
+.about-medal-orbit {
+  transform-origin: 200px 200px;
+  animation: spin 26s linear infinite;
+}
+.about-medal-dot {
+  fill: var(--color-brass);
+}
+.about-medal-photo {
+  position: absolute;
+  inset: 7%;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--color-deep-2);
+  box-shadow:
+    0 0 0 6px rgb(247 244 238 / 0.06),
+    0 40px 80px -30px rgb(0 0 0 / 0.7);
+  animation: about-medal-in 1.2s 0.15s var(--ease-calm) both;
+}
+.about-medal-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+  animation: photo-settle 1.8s 0.15s var(--ease-calm) both;
+}
+.about-medal-badge {
+  position: absolute;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 999px;
+  background: #f7f4ee;
+  color: #172b3a;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 18px 36px -16px rgb(0 0 0 / 0.6);
+  animation:
+    about-fade 0.8s 1.2s both,
+    about-float 6s ease-in-out infinite;
+}
+.about-medal-badge svg {
+  color: var(--color-brass);
+}
+.about-medal-badge-a {
+  top: 7%;
+  left: -5%;
+}
+.about-medal-badge-b {
+  top: 47%;
+  right: -11%;
+  animation-delay: 1.35s, 0.8s;
+}
+.about-medal-badge-c {
+  bottom: 1%;
+  left: 12%;
+  animation-delay: 1.5s, 1.6s;
+}
+@media (max-width: 639px) {
+  .about-medal-badge-a {
+    left: -2%;
+  }
+  .about-medal-badge-b {
+    right: -4%;
+  }
+}
+/* The route so far: small stops joined by bronze hairlines; the last is where it led. */
+.about-route {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0;
+  padding: 0;
+  list-style: none;
+}
+.about-route li {
+  position: relative;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid rgb(247 244 238 / 0.16);
+  border-radius: 999px;
+  color: rgb(247 244 238 / 0.8);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  animation: rise 0.6s var(--ease-calm) both;
+}
+.about-route li + li {
+  margin-left: 1.1rem;
+}
+.about-route li + li::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -1.1rem;
+  width: 1.1rem;
+  height: 1px;
+  background: rgb(182 138 86 / 0.6);
+}
+.about-route li:last-child {
+  border-color: var(--color-brass);
+  background: rgb(182 138 86 / 0.18);
+  color: #f7f4ee;
+}
+@keyframes about-arc-draw {
+  from {
+    stroke-dasharray: 0 1;
+  }
+}
+@keyframes about-medal-in {
+  from {
+    clip-path: circle(0% at 50% 50%);
+  }
+  to {
+    clip-path: circle(50% at 50% 50%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .about-reveal,
   .about-statement span {
@@ -920,7 +998,7 @@
   }
   .about-station-body,
   .tl-card,
-  .about-intro-frame {
+  .about-medal {
     transform: none !important;
   }
   .about-ribbon-track {

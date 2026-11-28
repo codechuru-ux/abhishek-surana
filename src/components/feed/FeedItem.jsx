@@ -1,119 +1,100 @@
 import { Link } from "react-router-dom";
-import { MapPin, Pin, Clock } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import Img from "../ui/Img";
-import VideoPlayer from "../ui/VideoPlayer";
-import PhotoGrid from "./PhotoGrid";
-import LinkCard from "./LinkCard";
 import PostText from "./PostText";
 import ReactionBar from "./ReactionBar";
-import { useSite } from "../layout/SiteContext";
-import { formatDate, relativeDate, hasDevanagari } from "../../lib/format";
-import { imageUrl } from "../../lib/media";
-import { facePhoto } from "../../lib/profile";
+import { formatDate, hasDevanagari, relativeDate } from "../../lib/format";
+import { PHOTO, PROFILE } from "../../lib/siteProfile";
 
 export function Avatar({ size = 44 }) {
-  const site = useSite();
-  const portrait = facePhoto(site?.settings);
   return (
     <img
-      src={imageUrl(portrait, size * 2)}
+      src={PHOTO}
       alt=""
       width={size}
       height={size}
-      className="shrink-0 rounded-full border border-line object-cover"
+      className="shrink-0 rounded-full border border-line object-cover object-[50%_28%]"
       style={{ width: size, height: size }}
     />
   );
 }
 
-export function PostingTag({ posting }) {
-  if (!posting?.slug) return null;
+const hostOf = (url) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+};
+
+/* A post's external link (opens in a new tab). */
+export function ExternalLink({ href }) {
+  if (!href) return null;
   return (
-    <Link
-      to={`/postings/${posting.slug}`}
-      className="inline-flex min-h-8 items-center gap-1 rounded-sm border border-line px-2 text-xs font-semibold text-slate no-underline hover:border-line-strong hover:text-ink"
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="group inline-flex max-w-full items-center gap-2 rounded-full border border-line-strong px-4 py-2 text-sm font-semibold text-ink no-underline transition-colors hover:border-navy hover:bg-navy hover:text-on-navy"
     >
-      <MapPin size={12} aria-hidden="true" />
-      {posting.place}
-    </Link>
+      <span className="truncate">{hostOf(href)}</span>
+      <ArrowUpRight size={15} aria-hidden="true" className="shrink-0" />
+    </a>
   );
 }
 
-/* One item of the home feed: a short update or an article preview. */
-export default function FeedItem({ post }) {
-  const site = useSite();
-  const name = site?.settings?.displayName || "Abhishek Surana, IAS";
+/*
+ * One update or article in a list: title, the start of the description, image,
+ * link, views, reactions. `views` overrides post.views with a newer total.
+ */
+export default function FeedItem({ post, views }) {
   const href = `/writings/${post.slug}`;
-  const isArticle = post.type === "article";
-
   return (
     <article
       className="reveal border-b border-line px-4 py-4 transition-colors last:border-b-0 hover:bg-sunk/40 sm:px-6"
-      aria-label={isArticle ? post.title : `Update from ${formatDate(post.publishedAt)}`}
+      aria-label={post.title}
     >
       <div className="flex gap-3">
         <Avatar />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-            <span className="font-semibold text-ink">{name}</span>
+            <span className="font-semibold text-ink">{PROFILE.displayName}</span>
             <span aria-hidden="true" className="text-line-strong">
               ·
             </span>
             <Link to={href} className="text-mute no-underline hover:underline">
-              <time dateTime={post.publishedAt} title={formatDate(post.publishedAt)}>
-                {relativeDate(post.publishedAt)}
+              <time dateTime={post.createdAt} title={formatDate(post.createdAt)}>
+                {relativeDate(post.createdAt)}
               </time>
             </Link>
-            {post.isPinned && (
-              <span className="inline-flex items-center gap-1 text-xs font-semibold text-brass-ink">
-                <Pin size={12} aria-hidden="true" /> Pinned
-              </span>
-            )}
+            {post.type === "article" && <span className="eyebrow ml-1">Article</span>}
           </div>
 
           <div className="mt-2 space-y-3">
-            {isArticle ? (
-              <Link
-                to={href}
-                className="group block overflow-hidden rounded-md border border-line bg-surface no-underline transition-colors hover:border-line-strong"
+            <Link to={href} className="group block no-underline">
+              <h3
+                className={`font-serif text-lg font-semibold leading-snug text-ink group-hover:text-navy ${hasDevanagari(post.title) ? "is-hindi" : ""}`}
               >
-                {post.featuredImage && (
-                  <Img
-                    image={post.featuredImage}
-                    alt=""
-                    ratio="16 / 8"
-                    sizes="(min-width: 1024px) 600px, 100vw"
-                    width={1000}
-                  />
-                )}
-                <span className="block px-4 py-4">
-                  <span className="eyebrow">Article</span>
-                  <span
-                    className={`mt-1 block font-serif text-xl font-semibold leading-snug text-ink group-hover:text-navy ${hasDevanagari(post.title) ? "is-hindi" : ""}`}
-                  >
-                    {post.title}
-                  </span>
-                  {post.excerpt && (
-                    <span className="mt-2 line-clamp-3 block text-sm text-slate">{post.excerpt}</span>
-                  )}
-                  <span className="mt-3 inline-flex items-center gap-1 text-xs text-mute">
-                    <Clock size={12} aria-hidden="true" /> {post.readingTimeMinutes || 1} min read
-                  </span>
-                </span>
+                {post.title}
+              </h3>
+            </Link>
+            <PostText text={post.description} className="line-clamp-4 text-base text-ink" />
+            {post.image && (
+              <Link to={href} className="block overflow-hidden rounded-md border border-line">
+                <Img
+                  image={post.image}
+                  alt=""
+                  ratio="16 / 9"
+                  sizes="(min-width: 1024px) 600px, 100vw"
+                  width={1000}
+                />
               </Link>
-            ) : (
-              <>
-                <PostText text={post.content} className="text-base text-ink" />
-                <PhotoGrid images={post.media?.images || []} />
-                {post.media?.video && <VideoPlayer video={post.media.video} title={post.media.video.title} />}
-                <LinkCard link={post.media?.link} />
-              </>
             )}
-            {post.posting && <PostingTag posting={post.posting} />}
+            <ExternalLink href={post.link} />
           </div>
 
           <div className="-ml-2 mt-2">
-            <ReactionBar post={post} commentsHref={`${href}#comments`} />
+            <ReactionBar post={post} views={views} />
           </div>
         </div>
       </div>

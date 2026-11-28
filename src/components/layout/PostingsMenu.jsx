@@ -2,19 +2,20 @@ import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { ArrowRight, ChevronDown, Landmark } from "lucide-react";
 import Img from "../ui/Img";
-import { POSTINGS } from "../../data/postings";
+import { Skeleton } from "../ui/States";
+import { useDistricts } from "../../lib/shared";
 
 /*
  * The Postings entry of the main menu. "Postings" itself always goes to the
  * Postings page; the places open from a dropdown (hover or the chevron on
- * desktop) or from a sheet above the tab bar on phones. Data: src/data/postings.js.
+ * desktop) or from a sheet above the tab bar on phones. Data: GET /districts,
+ * fetched once per visit and shared (lib/shared.js).
  */
 
-function Thumb({ posting }) {
-  const thumb = posting.landmark?.thumb;
-  return thumb ? (
+function Thumb({ district }) {
+  return district.heroImage ? (
     <Img
-      image={thumb}
+      image={district.heroImage}
       alt=""
       ratio="1 / 1"
       width={160}
@@ -26,7 +27,7 @@ function Thumb({ posting }) {
       aria-hidden="true"
       className="deep-band flex size-12 shrink-0 items-center justify-center rounded-xl font-serif text-lg font-bold text-transparent [-webkit-text-stroke:1px_rgb(182_138_86/0.7)]"
     >
-      {posting.place.charAt(0)}
+      {district.name.charAt(0)}
     </span>
   );
 }
@@ -34,48 +35,66 @@ function Thumb({ posting }) {
 /* The menu's content, shared by the desktop dropdown and the phone sheet. */
 function PostingsPanel({ onNavigate, id }) {
   const { pathname } = useLocation();
+  const { data: districts, loading, error } = useDistricts();
+  const list = districts || [];
   return (
     <div id={id} className="postings-panel rounded-[1.5rem] border border-line bg-surface p-2">
       <div className="flex items-baseline justify-between px-3 pb-2 pt-2.5">
         <span className="text-[0.6875rem] font-bold uppercase tracking-[0.16em] text-brass-ink">
           Postings
         </span>
-        <span className="text-xs text-mute">{POSTINGS.length} places</span>
+        {list.length > 0 && (
+          <span className="text-xs text-mute">
+            {list.length} {list.length === 1 ? "place" : "places"}
+          </span>
+        )}
       </div>
-      <ul className="max-h-[min(26rem,55svh)] overflow-y-auto">
-        {POSTINGS.map((posting) => {
-          const to = `/postings/${posting.slug}`;
-          const here = pathname === to;
-          return (
-            <li key={posting.slug}>
-              <Link
-                to={to}
-                onClick={onNavigate}
-                aria-current={here ? "page" : undefined}
-                className={`group flex items-center gap-3 rounded-2xl p-2 no-underline transition-colors duration-200 hover:bg-sunk ${here ? "bg-sunk" : ""}`}
-              >
-                <Thumb posting={posting} />
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-2">
-                    <span className="font-serif text-[0.9375rem] font-bold text-ink">{posting.place}</span>
-                    {posting.current && (
-                      <span className="rounded-full bg-brass-soft px-2 py-0.5 text-[0.625rem] font-bold uppercase tracking-[0.12em] text-brass-ink">
-                        Now
-                      </span>
-                    )}
+      {loading ? (
+        <div className="space-y-2 p-2" role="status" aria-label="Loading postings">
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-12" />
+          ))}
+        </div>
+      ) : error ? (
+        <p className="px-3 py-3 text-sm text-slate">The postings could not be loaded.</p>
+      ) : !list.length ? (
+        <p className="px-3 py-3 text-sm text-slate">Postings will appear here soon.</p>
+      ) : (
+        <ul className="max-h-[min(26rem,55svh)] overflow-y-auto">
+          {list.map((district) => {
+            const to = `/postings/${district.slug}`;
+            const here = pathname === to || pathname.startsWith(`${to}/`);
+            return (
+              <li key={district.id}>
+                <Link
+                  to={to}
+                  onClick={onNavigate}
+                  aria-current={here ? "page" : undefined}
+                  className={`group flex items-center gap-3 rounded-2xl p-2 no-underline transition-colors duration-200 hover:bg-sunk ${here ? "bg-sunk" : ""}`}
+                >
+                  <Thumb district={district} />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2">
+                      <span className="font-serif text-[0.9375rem] font-bold text-ink">{district.name}</span>
+                      {district.isCurrent && (
+                        <span className="rounded-full bg-brass-soft px-2 py-0.5 text-[0.625rem] font-bold uppercase tracking-[0.12em] text-brass-ink">
+                          Now
+                        </span>
+                      )}
+                    </span>
+                    <span className="mt-0.5 block truncate text-xs text-mute">{district.designation}</span>
                   </span>
-                  <span className="mt-0.5 block truncate text-xs text-mute">{posting.designation}</span>
-                </span>
-                <ArrowRight
-                  size={15}
-                  aria-hidden="true"
-                  className="shrink-0 -translate-x-1 text-brass opacity-0 transition-all duration-300 group-hover:translate-x-0 group-hover:opacity-100"
-                />
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+                  <ArrowRight
+                    size={15}
+                    aria-hidden="true"
+                    className="shrink-0 -translate-x-1 text-brass opacity-0 transition-all duration-300 group-hover:translate-x-0 group-hover:opacity-100"
+                  />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
       <Link
         to="/postings"
         onClick={onNavigate}

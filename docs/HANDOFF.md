@@ -1,131 +1,141 @@
-# Handoff: Abhishek Surana, IAS (personal website)
+# Handoff: Abhishek Surana, IAS (personal website, frontend)
 
-Branch `redesign/personal-site` in both repositories. Nothing has been pushed or deployed, and `main` is unchanged.
+React 19 + Vite + Tailwind 4. All content managed in the admin comes from the backend API (Express,
+MongoDB, Cloudinary). The frontend has no copies of that content: no static postings, initiatives, photos
+or posts. Static identity (name, short bio, profile photo, awards, About chapters) lives in
+`src/lib/siteProfile.js` and `src/data/`.
 
-## 1. What changed
+## 1. Pages
 
-The site was a thank-you gift. It is now his personal website.
+| Address | What it shows | API |
+|---|---|---|
+| `/` | Hero with the current posting; Live Feed with exactly the newest update and the newest article; latest initiative per district, photos, postings | `/posts/latest`, `/districts`, `/districts/current`, `/initiatives/latest`, `/photos?limit=8` |
+| `/about` | Static profile and chapters; the service line lists the postings | `/districts`, `/districts/current` |
+| `/postings` | One card per district, current first | `/districts` |
+| `/postings/:slug` | District page. The local navbar always has Overview, Initiatives and Photos; Overview is cards built from the posting's fields; empty sections say "Yet to be uploaded" / "Photos coming soon" | `/districts/:slug`, `…/photos`, `…/initiatives` |
+| `/postings/:slug/initiatives/:initiativeSlug` | Same page with that initiative open in a popup (the address is the source of truth) | `…/initiatives/:initiativeSlug` |
+| `/writings`, `/writings?type=article&search=` | Updates (default) or articles, searched within the type, "Load more". Total Articles / Total Updates cards on the right (above the list on phones). One view counted per card shown | `/posts`, `/posts/stats`, `POST /posts/views` |
+| `/writings/:slug` | One post; counts a view after it renders; heart and lightbulb reactions | `/posts/:slug`, `POST /posts/:id/view`, `PUT /posts/:id/reaction` |
+| `/gallery`, `/gallery?district=` | All photos or one district's, "Load more" | `/photos` |
+| Old links | `/journey*`, `/initiatives*`, `/blogs*` redirect | none |
 
-- Removed: the intro splash, the tricolour backgrounds, the thank-you section, Code Churu as site branding,
-  "District Administration Churu" titles, placeholder testimonials, the animated videos and 116 MB of unused
-  images. The old text is archived in `docs/legacy-content.md`.
-- The identity is "Abhishek Surana, IAS" everywhere, with a typographic "AS" monogram.
-- The footer always says it is a personal website and not an official government portal, with an optional
-  link to official district services. Both are editable in the admin.
-- Comments now wait for approval. Before this change they were published immediately.
+The website theme (light or dark) comes from `GET /settings` and applies to every visitor
+(`src/lib/theme.js`). There is no visitor theme toggle.
 
-### Page structure
-| Page | What it shows |
+## 2. Admin (`/admin`)
+
+| Address | Purpose |
 |---|---|
-| `/` | Feed of updates and articles (All / Updates / Articles), pinned post, profile card, current posting, postings list, articles |
-| `/about` | Photo, About text, education, postings |
-| `/postings` | Career timeline, newest first |
-| `/postings/:slug` | One posting: header, highlights, section menu, sections in your chosen order, earlier/newer posting |
-| `/postings/:slug/initiatives/:slug` | One initiative, with breadcrumb |
-| `/writings`, `/writings/:slug` | All posts; one post with reactions and comments |
-| `/gallery` | All photos, filter by posting |
-| Old links | `/journey`, `/initiatives`, `/blogs` and their detail pages redirect to the new addresses |
+| `/admin` | Sign in. Shows "Your session ended. Please sign in again." after a 401 |
+| `/admin/dashboard` | Welcome and five shortcuts. Makes no API calls |
+| `/admin/blog?type=update\|article&search=` | My Blog: list with views and reactions; `/admin/blog/new?type=`, `/admin/blog/:id/edit` |
+| `/admin/postings?search=` | Districts; `/admin/postings/new`, `/admin/postings/:id/edit` |
+| `/admin/photos?district=<id>&search=` | One district's photos; `/admin/photos/new?district=<id>`, `/admin/photos/:id/edit` |
+| `/admin/initiatives?district=<id>&search=` | One district's initiatives; same pattern as photos |
+| `/admin/account` | Change password (live rules) and the website theme |
 
-Posting sections: Overview, Work and experience, Initiatives, Photos, Videos, Media and links, Documents,
-Testimonials, Related writings and Custom sections (text, image + text, quote, video, cards). Empty sections
-never appear.
+Code: `src/pages/admin/` (pages), `src/components/admin/` (`ContentForm` is the one create/edit form for
+all four content types, `kit.jsx` holds the image picker, search box, pagination and district selector).
 
-## 2. Run locally
+**Sidebar.** The six sections at the top (scrolling if the screen is short), View Site and Sign Out pinned
+to the bottom; on phones the menu fills the screen below the bar with the same layout.
 
-Requires Node 20+ and Docker.
+**Forms.** Required fields are marked `*`, optional ones "Optional". A field shows its problem when the admin
+leaves it; the submit button stays disabled until the form is valid and says what is missing. While saving,
+the form is locked and the button reads "Uploading… / Processing… / Saving…"; success appears only after
+the server confirms. On failure everything typed and the chosen image stay. Editing shows the saved image as
+"Current image"; a chosen replacement is marked "New image" and is uploaded only then. Cancel returns to
+the list (with the unsaved-changes warning).
 
-```bash
-docker run -d --name as-site-mongo -p 127.0.0.1:27018:27017 mongo:7
+**Session and security.** The session is an HttpOnly cookie set by the backend. The CSRF token is kept in
+memory only (`src/lib/auth.js`) and sent as `X-CSRF-Token` on every change (`src/lib/api.js`). After a
+reload it comes back from `GET /admin/me`. Nothing about the admin is stored in the browser: the only
+`localStorage` keys are `visitor_id` (anonymous reactions and view counting) and `as_theme` (first-paint
+hint only; the server's theme always wins).
 
-# Backend: create a local env file. NEVER point a local run at the production database.
-cd Abhishek-Surana-Backend-main
-npm install
-# In .env: MONGODB_URI=mongodb://127.0.0.1:27018/personal_site_dev, NODE_ENV=development,
-#          FRONTEND_URL=http://localhost:5173, plus the other names in .env.example
-npm run seed:dev     # sample data (local only). Login: admin@example.com / local-dev-password
-npm run dev
+**Uploads.** Multipart `FormData`, one file in the field `image`. JPEG, PNG, WebP, AVIF or GIF up to 10 MB,
+checked in the browser first. Progress is shown, then "Processing…" while the server stores the image.
+Errors show the server's message (`saveMessage` in `src/components/admin/kit.jsx`), e.g. 503 "Image uploads
+are not set up correctly on the server" when Cloudinary refuses the server's key.
 
-cd ../Abhishek-Surana-Frontend-main
-npm install
-VITE_API_URL=http://localhost:5000/api npm run dev
-```
-
-Uploads need a Cloudinary account. Use a separate test cloud for local work, never the production one.
-
-### Tests
-```bash
-cd Abhishek-Surana-Backend-main && npm test && npm run lint
-cd Abhishek-Surana-Frontend-main && npm run lint && npm run build && npm run test:e2e
-```
-`test:e2e` starts its own backend (port 5055, local Docker MongoDB, fake Cloudinary) and frontend (port 5175),
-re-seeds sample data and runs all browser tests. Screenshots are saved to `screenshots/<width>/`.
+**Reactions and views.** Heart and lightbulb ("Insightful"; the API value is `thumbsUp`). A click animates at
+once; counts and the selected state change only with the server's answer, clicks are ignored while one is
+pending, and a failure offers "Try again". The Blogs page sends one `POST /posts/views` for the cards it has
+shown (`src/lib/useViewTracking.js`), each id once per page load.
 
 ## 3. Environment variables
 
-| Where | New | Purpose |
-|---|---|---|
-| Backend | `SITE_URL` (optional) | Public site address |
-| Backend | `FRONTEND_URL` | One origin, or several separated by commas |
-| Backend | `TRUST_PROXY` | Required in production: number of proxies in front of the API (see the backend README) |
-| Frontend | `VITE_SITE_URL` | Public address, used for canonical links, share tags and `sitemap.xml` |
-| Frontend | `VITE_API_URL` | Unchanged |
-
-`.env` files are not committed. `.env.example` in each repo lists the names.
-
-## 4. Migration (existing production data)
-
-`npm run migrate:redesign` (backend). It only adds or copies data. It never deletes fields or collections.
-It is safe to run twice, and the second run changes nothing (this is tested).
-
-What it does: marks old blogs as articles and fills `publishedAt`; copies posting metrics, milestones and
-story into highlights, work entries and overview; turns embedded initiatives and photos into initiative pages
-and gallery photos; links all existing initiatives and gallery photos to Churu; creates a **draft** Churu
-posting if none exists (no dates are invented); adds the Code Churu programmes and startups as custom
-sections on Churu; fills empty site settings from the old About page; sets any unreviewed *sample* posting
-back to draft; creates the new indexes. It prints a report and saves it to `migration-reports/`.
-
-### Recommended production sequence
-1. **Backup**: `mongodump --uri "<production uri>" --out backup-$(date +%F)` (or an Atlas snapshot).
-2. **Dry run**: `npm run migrate:redesign` with the production `MONGODB_URI`. Read the report.
-3. **Apply**: `npm run migrate:redesign -- --apply --confirm-host=<host shown in step 2>`.
-4. **Verify**: open the admin → Postings → Churu; check About, Gallery and a few old blog links.
-
-## 5. Deploy
-1. Backend: deploy the branch, set the env vars, then run the migration (section 4).
-2. Frontend (Vercel): set `VITE_API_URL` and `VITE_SITE_URL`, then deploy. `vercel.json` has the redirects
-   and SPA rewrites.
-3. **Rollback**: redeploy the previous frontend and backend builds. The migration only added data, so the old
-   code still works with the migrated database. If needed, restore the backup from step 1.
-
-## 6. Content the admin must add
-| Page | What to add (Admin → …) |
+| Name | Purpose |
 |---|---|
-| Everywhere | Site settings: **short bio**, social links, **official services link** (e.g. the district website), default sharing image |
-| About | Check the About text, education, cadre and batch copied from the old site |
-| Churu posting | **Start date**, summary, cover, highlights you can verify, then **publish**. Review the Code Churu cards |
-| Other postings | Add Jaipur and the earlier postings (Bikaner, Chomu, Abu Road, Jodhpur, as the old About page mentions) |
-| Home | First updates and articles. Tag them to postings where relevant |
-| Testimonials | Only real quotes, given with permission (the old ones were placeholders) |
+| (none) | The API is the Render backend, `https://abhishek-surana-backend-rg6l.onrender.com/api`, set once in `src/config/backend.js` |
+| `VITE_API_URL_OVERRIDE` | Optional: point a build at another API, e.g. `http://localhost:5000/api`. Not used in Vercel. (The old `VITE_API_URL` is ignored.) |
+| `VITE_SITE_URL` | Public address for absolute share-image and sitemap URLs. Optional on Vercel |
+| `VITE_CLOUDINARY_TRANSFORMS` | `true` to request resized Cloudinary images. Leave unset while the Cloudinary account has strict transformations on (it refuses resized addresses) |
 
-## 7. Decisions and what is not completed
-All decisions are in `docs/DECISIONS.md`. Not completed, honestly:
-- **Share previews per page**: the site is client-rendered, so WhatsApp and Facebook previews show the default
-  site title and image, not each article's. Fixing that needs server-side rendering or an edge function.
-- **Default share image** `/og-default.png` is referenced but not created. Add a 1200×630 image to `public/`,
-  or upload one in Site settings.
-- **Drag and drop** reordering was not built. Reliable up/down buttons are used everywhere.
-- **Backend dependency advisories** that need major upgrades were left open (decision 26).
-- The migration was tested only on in-memory test data. It was **never run against production**.
-- Real Cloudinary uploads were not exercised (tests mock Cloudinary). Try one upload on a test cloud first.
+Everything prefixed `VITE_` is public; no secret may ever be one. `.env.example` lists them.
 
-## 8. Test results (at handoff)
-- Backend: `npm test`: 18/18 pass (auth protection, validation, sanitising, feed and pagination, comments
-  moderation and switches, one current posting, empty and draft content hidden, media cleanup, migration
-  dry run, apply and idempotency). `npm run lint`: clean.
-- Frontend: `npm run lint` clean, `npm run build` OK, `npm audit`: 0 vulnerabilities.
-- Playwright: 11/11 pass. Flows: admin posts an update and an article; creates a posting and fills highlights,
-  work, links, a custom section, an initiative, photos and a testimonial; reorders and publishes. A visitor
-  reacts and comments; the comment stays hidden until approved; empty sections stay hidden; old URLs redirect.
-  Every page and the main admin screens at 360/768/1440 px have no horizontal scroll, no broken images
-  and no console errors.
-- Screenshots: `Abhishek-Surana-Frontend-main/screenshots/` (not committed; re-create with `npm run test:e2e`).
+## 4. Run locally
+
+```bash
+# Backend (its own repository): npm install, configure its .env, npm run dev  -> http://localhost:5000
+npm install
+VITE_API_URL_OVERRIDE=http://localhost:5000/api npm run dev   # without it, dev uses the Render API
+```
+
+### Tests
+```bash
+npm run lint
+npm run build
+E2E_BACKEND_DIR=../path/to/backend npm run test:e2e
+```
+`test:e2e` starts the real backend from `E2E_BACKEND_DIR` through `e2e/backend.mjs` (port 5055, in-memory
+MongoDB, Cloudinary stubbed, nothing in the backend changed), builds and serves the frontend (port 5175)
+and runs `e2e/flows.spec.mjs`. To use an installed Chrome instead of Playwright's download, set
+`E2E_CHROME` to its executable.
+
+Cloudinary is stubbed by default (the backend's `cloudinaryTransport` is replaced; port 5056 lets a test
+make uploads fail). `E2E_CLOUDINARY=live` uses the real Cloudinary credentials from the backend's `.env`
+(only the three `CLOUDINARY_*` values; folder `personal-site-e2e`; still an in-memory database) and loads
+the real images; the last test deletes everything it created.
+
+## 5. Deploy (Vercel)
+
+The frontend calls the Render backend directly (`src/config/backend.js`); no Vercel variable is needed.
+`npm run build` also writes `sitemap.xml` from the Render API's `GET /sitemap`.
+
+**Admin sign-in across sites.** `*.vercel.app` and `*.onrender.com` are different sites, so the browser sends
+the session cookie to the API only if it is `SameSite=None; Secure`. On Render set `COOKIE_SAMESITE=none`
+and `NODE_ENV=production` (the cookie then becomes `__Host-admin_session`, Secure), and keep the Vercel
+address in `FRONTEND_URL` (it is there now). Even then, Safari and browsers that block third-party cookies
+may refuse it. The fallback that always works: the `/api/*` rewrite in `vercel.json` already forwards to
+Render; building with `VITE_API_URL_OVERRIDE=/api` makes the cookie first-party (then `COOKIE_SAMESITE=lax`).
+
+## 6. Not completed or not verified
+
+- **Cloudinary strict transformations.** The account refuses resized image addresses, so the site shows
+  the saved addresses at full size. If smaller files matter, allow the transformations in Cloudinary
+  (Settings → Security) and set `VITE_CLOUDINARY_TRANSFORMS=true`.
+- **Backend documentation is behind its code.** `docs/API.md` in the backend does not list
+  `GET /posts/stats`, `GET /posts/latest` or `POST /posts/views`, and still says `sections` lists only
+  sections with content (the code always returns all three). The frontend follows the code
+  (`src/routes/public.routes.js`, `post.validator.js`, `district.controller.js`).
+- **The Vercel proxy** (`/api` rewrite) was not tested on a real deployment.
+- **Share previews per page**: the site is client-rendered, so link previews show the default title and
+  `/og-default.png`.
+
+## 7. Test results (2026-11-28)
+
+- `npm run lint`: clean. `npm run build`: OK.
+- Playwright against the real backend: 17/17 pass with stubbed Cloudinary (production build and, with `E2E_DEV=1`, the development server), and 17/17 with real Cloudinary uploads (`E2E_CLOUDINARY=live`). Covered: empty
+  states (Home live feed, Blogs totals); sidebar order and bottom actions (desktop and phone); creating
+  postings, photos, initiatives, updates and articles with images, each image checked in the admin list and
+  on the public page from its Cloudinary address and decoded, and again after a refresh; editing without an
+  image change (same image), with no change ("Nothing to save"), and replacing an image; a failed upload
+  (server message, no success, values and file kept, nothing saved) and a busy, single-request submit;
+  disabled submit with the missing fields named; a new district with no content (navbar, overview cards,
+  empty states); Home showing exactly one update and one article; batch view counting (one request, server
+  totals, no increase on refresh); heart and lightbulb (animation, pending state, one request for a double
+  click, switching, failure and retry, persisted after reload); statistics cards moving in step with the bar
+  and stopping before the footer, static on phones; delete confirmations and totals after deleting; password
+  change and theme; no horizontal scroll and no broken images at 360, 768 and 1280 px; deleting a posting
+  removes its photos and initiatives everywhere; only `visitor_id` and `as_theme` stored; no console errors.

@@ -1,4 +1,4 @@
-import { useSite } from "../layout/SiteContext";
+import { PROFILE } from "../../lib/siteProfile";
 import { imageUrl } from "../../lib/media";
 
 const configured = import.meta.env.VITE_SITE_URL || "";
@@ -16,13 +16,10 @@ const absolute = (url) => (!url ? "" : /^https?:\/\//.test(url) ? url : `${SITE_
 
 /* Per-page title, description, canonical, Open Graph and JSON-LD (React 19 hoists these into <head>). */
 export default function Seo({ title, description, image, path, type = "website", jsonLd, noindex = false }) {
-  const site = useSite();
-  const name = site?.settings?.displayName || "Abhishek Surana, IAS";
+  const name = PROFILE.displayName;
   const fullTitle = title ? `${title} · ${name}` : name;
-  const desc = (description || site?.settings?.shortBio || `Personal website of ${name}.`).slice(0, 300);
-  const img = absolute(
-    imageUrl(image, 1200) || imageUrl(site?.settings?.defaultSeoImage, 1200) || "/og-default.png"
-  );
+  const desc = (description || PROFILE.shortBio || `Personal website of ${name}.`).slice(0, 300);
+  const img = absolute(imageUrl(image, 1200) || "/og-default.png");
   const url = `${SITE_URL}${path ?? (typeof window !== "undefined" ? window.location.pathname : "")}`;
 
   return (

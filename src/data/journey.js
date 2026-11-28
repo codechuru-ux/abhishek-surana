@@ -1,5 +1,3 @@
-import { POSTINGS } from "./postings";
-
 /*
  * The officer's public journey, shown on the About page.
  *
@@ -77,15 +75,6 @@ export const CHAPTERS = [
   },
 ];
 
-/* In career order (to be confirmed by the officer, see docs/ABOUT_SOURCES.md).
-   The postings themselves live in ./postings.js, which lists them newest first. */
-export const STOPS = [...POSTINGS].reverse().map(({ slug, place, designation, current }) => ({
-  slug,
-  place,
-  role: designation,
-  current,
-}));
-
 export const HOMETOWN = { place: "Bhilwara" };
 
 export const FOCUS = [
@@ -133,7 +122,7 @@ export const RIBBON = [
 ];
 
 /*
- * Shown only while the admin has not listed any awards (Settings → Awards and honours).
+ * The honours shown on the About page.
  * Source: The Secretariat profile (docs/ABOUT_SOURCES.md).
  */
 export const AWARDS = [

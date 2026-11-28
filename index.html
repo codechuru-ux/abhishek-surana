@@ -7,7 +7,10 @@
     <meta name="theme-color" content="#f7f4ee" />
     <script>
       try {
-        if (localStorage.getItem("as_theme") === "dark") document.documentElement.dataset.theme = "dark";
+        if (localStorage.getItem("as_theme") === "dark") {
+          document.documentElement.dataset.theme = "dark";
+          document.querySelector('meta[name="theme-color"]').setAttribute("content", "#0d1922");
+        }
       } catch {}
     </script>
     <title>Abhishek Surana, IAS</title>

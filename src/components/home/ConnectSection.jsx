@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, ArrowUpRight, Images, Landmark, PenLine, UserRound } from "lucide-react";
 import Reveal from "../ui/Reveal";
 import SocialIcons from "../layout/SocialIcons";
-import { useSite } from "../layout/SiteContext";
+import { PROFILE } from "../../lib/siteProfile";
 
 const ROUTES = [
   { to: "/about", label: "About", text: "The story so far", icon: UserRound },
@@ -13,12 +13,15 @@ const ROUTES = [
 
 /* The last section on Home: ways to keep exploring, and the officer's profiles where listed. */
 export default function ConnectSection() {
-  const site = useSite();
-  const s = site?.settings || {};
+  const s = PROFILE;
   const official = s.officialServicesLink;
 
   return (
-    <section aria-labelledby="connect-title" className="mx-auto mt-24 max-w-page px-4 sm:px-6 md:mt-32">
+    <section
+      id="home-connect"
+      aria-labelledby="connect-title"
+      className="mx-auto mt-24 max-w-page px-4 sm:px-6 md:mt-32"
+    >
       <Reveal
         from="zoom"
         className="connect-card relative isolate overflow-hidden rounded-[2.25rem] border border-line px-6 py-12 sm:px-12 sm:py-16"

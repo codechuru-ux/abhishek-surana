@@ -1,48 +1,61 @@
-import api, { unwrap } from "../lib/api";
-import { isAdmin } from "../lib/auth";
+import api, { unwrap, unwrapList } from "../lib/api";
 import { visitorId } from "../lib/visitor";
 
-/* `?preview=1` shows drafts, only to a logged-in admin. */
-export const isPreview = (search) => isAdmin() && new URLSearchParams(search).get("preview") === "1";
+/*
+ * The public API, one function per endpoint (see docs/HANDOFF.md, "API").
+ * Lists that are paginated return { items, meta }.
+ */
 
-const path = (preview, publicPath, previewPath) => (preview ? `/admin/preview${previewPath}` : publicPath);
+/* Settings: the site-wide theme the admin chose. */
+export const getSettings = async () => unwrap(await api.get("/settings"));
 
-export const getSite = async () => unwrap(await api.get("/site"));
+/* Postings (districts). */
+export const getDistricts = async () => unwrap(await api.get("/districts"));
+export const getCurrentDistrict = async () => unwrap(await api.get("/districts/current"));
+export const getDistrict = async (slug) => unwrap(await api.get(`/districts/${slug}`));
+export const getDistrictPhotos = async (slug, params) =>
+  unwrapList(await api.get(`/districts/${slug}/photos`, { params }));
+export const getDistrictInitiatives = async (slug, params) =>
+  unwrapList(await api.get(`/districts/${slug}/initiatives`, { params }));
+export const getDistrictInitiative = async (slug, initiativeSlug) =>
+  unwrap(await api.get(`/districts/${slug}/initiatives/${initiativeSlug}`));
 
-export const getFeed = async ({ type = "all", cursor, limit = 10 } = {}) =>
-  unwrap(await api.get("/blogs/feed", { params: { type, cursor, limit, visitorId: visitorId() } }));
+/* The newest initiative of each district that has any. */
+export const getLatestInitiatives = async () => unwrap(await api.get("/initiatives/latest"));
 
-export const getPost = async (slug, preview) =>
-  unwrap(
-    await api.get(path(preview, `/blogs/${slug}`, `/blogs/${slug}`), { params: { visitorId: visitorId() } })
+/* The gallery: every photo newest first, or one district's (`district` is its slug). */
+export const getPhotos = async (params) => unwrapList(await api.get("/photos", { params }));
+
+/* My Blog: updates and articles. */
+export const getPosts = async ({ type = "update", search, page, limit } = {}) =>
+  unwrapList(
+    await api.get("/posts", {
+      params: { type, search: search || undefined, page, limit, visitorId: visitorId() },
+    })
   );
+export const getPost = async (slug) =>
+  unwrap(await api.get(`/posts/${slug}`, { params: { visitorId: visitorId() } }));
 
-export const getPostings = async () => unwrap(await api.get("/postings"));
+/* Totals per type: { updates, articles, total }. */
+export const getPostStats = async () => unwrap(await api.get("/posts/stats"));
 
-export const getPosting = async (slug, preview) =>
-  unwrap(await api.get(path(preview, `/postings/${slug}`, `/postings/${slug}`)));
+/* The newest update and the newest article, each chosen on its own: { update, article } (either may be null). */
+export const getLatestPosts = async () =>
+  unwrap(await api.get("/posts/latest", { params: { visitorId: visitorId() } }));
 
-export const getInitiative = async (postingSlug, slug, preview) =>
-  unwrap(
-    await api.get(
-      path(
-        preview,
-        `/postings/${postingSlug}/initiatives/${slug}`,
-        `/postings/${postingSlug}/initiatives/${slug}`
-      )
-    )
-  );
+/* Counts a view (the server counts a visitor once per post per 6 hours). */
+export const countView = async (id) =>
+  unwrap(await api.post(`/posts/${id}/view`, { visitorId: visitorId() }));
 
-export const locateLegacyInitiative = async (slug) => unwrap(await api.get(`/initiatives/${slug}`));
+/*
+ * The Blogs page: one view for each card it has loaded and shown (at most 50 ids).
+ * Returns { views: [{ postId, views, counted }], missing: [postId] }.
+ */
+export const countViews = async (postIds) =>
+  unwrap(await api.post("/posts/views", { visitorId: visitorId(), postIds }));
 
-export const getGallery = async ({ posting, page = 1 } = {}) =>
-  (await api.get("/gallery", { params: { posting, page, limit: 30 } })).data;
-
-export const getComments = async (postId) =>
-  (await api.get(`/blogs/${postId}/comments`, { params: { limit: 50 } })).data.data;
-
-export const addComment = async (postId, { name, content }) =>
-  unwrap(await api.post(`/blogs/${postId}/comments`, { visitorId: visitorId(), name, content }));
-
-export const react = async (postId, reactionType) =>
-  unwrap(await api.post(`/blogs/${postId}/reactions`, { visitorId: visitorId(), reactionType }));
+/* reaction: "heart" | "thumbsUp" | null (null removes the visitor's reaction). */
+export const getReactions = async (id) =>
+  unwrap(await api.get(`/posts/${id}/reactions`, { params: { visitorId: visitorId() } }));
+export const setReaction = async (id, reaction) =>
+  unwrap(await api.put(`/posts/${id}/reaction`, { visitorId: visitorId(), reaction }));

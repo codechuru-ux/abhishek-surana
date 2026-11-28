@@ -1,9 +1,8 @@
 import { Link, NavLink } from "react-router-dom";
-import { ArrowUpToLine, House, Images, Landmark, Moon, PenLine, Sun, UserRound } from "lucide-react";
+import { ArrowUpToLine, House, Images, Landmark, PenLine, UserRound } from "lucide-react";
 import Monogram from "./Monogram";
 import { PostingsNavItem, PostingsTab } from "./PostingsMenu";
-import { useSite } from "./SiteContext";
-import { useTheme } from "../../lib/theme";
+import { PROFILE } from "../../lib/siteProfile";
 
 export const NAV = [
   { to: "/", label: "Home", icon: House, end: true },
@@ -18,23 +17,6 @@ const desktopLink = ({ isActive }) =>
 
 const roundButton =
   "flex size-10 items-center justify-center rounded-full bg-sunk text-ink transition-all duration-300 hover:bg-line";
-
-function ThemeToggle() {
-  const [theme, toggle] = useTheme();
-  const dark = theme === "dark";
-  const Icon = dark ? Sun : Moon;
-  return (
-    <button
-      type="button"
-      onClick={toggle}
-      className={`${roundButton} hover:rotate-12`}
-      aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
-      title={dark ? "Light mode" : "Dark mode"}
-    >
-      <Icon key={theme} size={19} aria-hidden="true" className="animate-rise" />
-    </button>
-  );
-}
 
 /* Back to the very top of the website (unlike a page bar's arrow, which returns to that bar). */
 function TopButton() {
@@ -92,19 +74,19 @@ function TabBar() {
 }
 
 export default function Header() {
-  const site = useSite();
-  const name = site?.settings?.displayName || "Abhishek Surana, IAS";
+  const name = PROFILE.displayName;
 
   return (
     <>
       {/*
-        The header sits in a "track" in the normal flow. On a page with its own bar
-        (PageNav), the track reaches down to that bar's place in the page, and the
-        header is sticky inside it: it waits at the top while the page intro scrolls
+        The header is a plain block in the normal flow, so on Home and every page
+        without its own bar it simply scrolls away with the page. Only when a page
+        has a bar (PageNav) does it become sticky, inside a "track" that reaches down
+        to that bar's place in the page: it waits at the top while the intro scrolls
         by, then the end of the track pushes it out exactly as the page bar arrives
-        (and lets it back in on the way up). Without a page bar the track is just the
-        header's height, so the header simply scrolls away. See .header-track.
-        Name on the left, links in the centre, theme and back-to-top on the right.
+        (and lets it back in on the way up). See .header-track in index.css.
+        Name on the left, links in the centre, back-to-top on the right. (The theme is
+        chosen in the admin panel for every visitor, so there is no toggle here.)
       */}
       <div data-header-track className="header-track">
         <header className="site-header border-b border-line bg-surface">
@@ -141,8 +123,7 @@ export default function Header() {
               </ul>
             </nav>
             <div className="flex items-center justify-self-end gap-1.5">
-              <ThemeToggle />
-              <TopButton />
+                <TopButton />
             </div>
           </div>
         </header>

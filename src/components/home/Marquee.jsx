@@ -1,8 +1,9 @@
-import { POSTINGS } from "../../data/postings";
+import { useDistricts } from "../../lib/shared";
 
-/* Slow ticker of the places served. Decorative: the same list is on the Postings page. */
+/* Slow ticker of the places served (GET /districts). Decorative: the same list is on the Postings page. */
 export default function Marquee() {
-  const places = [...POSTINGS].reverse().map((p) => p.place);
+  const { data } = useDistricts();
+  const places = (data || []).map((d) => d.name);
   if (places.length < 2) return null;
   const row = Array.from({ length: Math.ceil(8 / places.length) }, () => places).flat();
 
